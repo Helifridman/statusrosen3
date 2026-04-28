@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>רוזן ענק הביטוח | מערכת ניתוח דוחות</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#BE1A2D;--red-d:#8B1320;--gold:#C9960A;
+  --navy:#111827;--navy-l:#1e2d42;
+  --blue26:#1E4D8C;--bg26:#EBF2FF;--bg26-cell:#F0F6FF;
+  --gray25:#596675;--bg25:#F4F6F8;
+  --green:#1B6B2F;--green-bg:#D6F0DC;
+  --rose:#B91C1C;--rose-bg:#FEE2E2;
+  --card:#FFFFFF;--bg:#F1F4F8;--border:#DDE3EC;
+  --text:#111827;--muted:#64748B;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;direction:rtl}
+
+/* TOP BAR */
+.topbar{background:var(--navy);color:#fff;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:100;border-bottom:3px solid var(--red)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;background:var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;flex-shrink:0}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:.2px}
+.brand-sub{font-size:11px;color:#94a3b8;font-weight:400}
+.topbar-actions{display:flex;align-items:center;gap:12px}
+#btn-excel{background:var(--gold);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;display:none;transition:all .15s;letter-spacing:.3px}
+#btn-excel:hover{background:#a87a08}
+#topbar-status{font-size:12px;color:#94a3b8}
+
+/* LAYOUT */
+.layout{display:flex;min-height:calc(100vh - 56px)}
+
+/* SIDEBAR */
+.sidebar{width:200px;flex-shrink:0;background:#fff;border-left:1px solid var(--border);padding:12px 0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto}
+.nav-section{padding:8px 12px 3px;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-top:6px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 14px;cursor:pointer;font-size:13px;font-weight:500;color:#475569;border-right:3px solid transparent;transition:all .12s;white-space:nowrap}
+.nav-item:hover{background:#f8faff;color:var(--blue26)}
+.nav-item.active{background:var(--bg26);color:var(--blue26);border-right-color:var(--blue26);font-weight:700}
+.nav-item .icon{font-size:14px;flex-shrink:0}
+.nav-badge{margin-right:auto;background:var(--bg26);color:var(--blue26);font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;min-width:22px;text-align:center}
+
+/* MAIN */
+.main{flex:1;padding:20px;min-width:0;overflow-x:auto}
+
+/* UPLOAD */
+.upload-area{background:#fff;border:2px dashed var(--border);border-radius:var(--r);padding:36px 24px;text-align:center;transition:all .2s;margin-bottom:20px}
+.upload-area.drag{border-color:var(--red);background:#fff5f5}
+.upload-title{font-size:20px;font-weight:800;margin-bottom:6px}
+.upload-sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+.upload-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ubtn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all .15s}
+.ubtn.y26{background:var(--blue26);color:#fff}
+.ubtn.y26:hover{background:#163870}
+.ubtn.y25{background:var(--bg25);color:#475569;border:1px solid var(--border)}
+.ubtn.y25:hover{background:#e8ecf0}
+.chips{display:flex;gap:14px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600}
+.chip.ok{background:var(--green-bg);color:var(--green)}
+.chip.wait{background:#fef9c3;color:#92400e}
+
+/* SECTION */
+.section{display:none}.section.active{display:block}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.card-hdr{padding:12px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.card-hdr h3{font-size:14px;font-weight:800;flex:1}
+.card-hdr .badge{background:var(--bg26);color:var(--blue26);font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px}
+.card-body{overflow-x:auto}
+
+/* STATS BAR */
+.stats-bar{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.stat{background:#fff;border-radius:8px;padding:14px 18px;flex:1;min-width:130px;box-shadow:var(--shadow);border-top:3px solid var(--border)}
+.stat.s-blue{border-top-color:var(--blue26)}.stat.s-red{border-top-color:var(--red)}
+.stat.s-gold{border-top-color:var(--gold)}.stat.s-green{border-top-color:var(--green)}
+.stat-lbl{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:3px}
+.stat-val{font-size:22px;font-weight:900;color:var(--text)}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:1px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:12px;direction:rtl}
+th{padding:9px 12px;font-size:10px;font-weight:700;text-align:center;white-space:nowrap;border-bottom:2px solid var(--border)}
+th.h26{background:var(--blue26);color:#fff}
+th.h25{background:var(--gray25);color:#fff}
+th.hd{background:var(--navy);color:#fff}
+th.hg{background:#1B6B2F;color:#fff}
+td{padding:8px 12px;text-align:center;border-bottom:1px solid #f0f2f5;white-space:nowrap}
+td.name{text-align:right;font-weight:700;min-width:110px}
+td.d26{background:var(--bg26-cell);color:#1e3a6e;font-weight:600}
+td.d25{background:var(--bg25);color:var(--gray25);font-size:11px}
+td.pos{background:var(--green-bg);color:var(--green);font-weight:700}
+td.neg{background:var(--rose-bg);color:var(--rose);font-weight:700}
+td.neu{background:#f9fafb;color:#94a3b8}
+td.mkf{background:#f0fdf4;color:#166534;font-weight:600}
+td.tot{background:#D6E4F0 !important;color:#1E4D8C !important;font-weight:800 !important}
+tr.total td{background:#D6E4F0 !important;color:#1E4D8C !important;font-weight:800 !important;font-size:13px !important}
+tr:hover td{filter:brightness(.975)}
+tr.gold-row td:first-child{background:#FFF9E6 !important}
+tr.silver-row td:first-child{background:#F5F5F5 !important}
+tr.bronze-row td:first-child{background:#FDF0E8 !important}
+
+/* LOADING */
+.loading{text-align:center;padding:60px 20px;color:var(--muted)}
+.loading .spin{font-size:36px;animation:spin 1s linear infinite;display:inline-block;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty .ico{font-size:48px;margin-bottom:10px}
+
+/* PREM */
+td.prem{background:#FFF9C4;color:#7B4F00;font-weight:600}
+.prem-card{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px;margin-bottom:12px}
+.prem-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #fef3c7;font-size:13px}
+.prem-row:last-child{border:none}
+.prem-row .lbl{font-weight:600;color:#92400e}
+.prem-row .val{font-weight:800;font-size:15px;color:#1A3A5C}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="logo">ר</div>
+    <div><div class="brand-name">רוזן ענק הביטוח</div><div class="brand-sub">מערכת ניתוח דוחות</div></div>
+  </div>
+  <div class="topbar-actions">
+    <span id="topbar-status">ממתין לקבצים</span>
+    <button id="btn-excel" onclick="exportExcel()">⬇ הורד Excel מעוצב</button>
+  <button id="btn-save" onclick="saveSnapshot()" style="background:#059669;color:#fff;border:none;padding:8px 18px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;display:none;margin-right:8px">📤 שמור לשיתוף</button>
+  </div>
+</div>
+
+<div class="layout">
+<div class="sidebar">
+  <div class="nav-section">ניווט</div>
+  <div class="nav-item active" data-sec="upload" onclick="goto('upload')"><span class="icon">📂</span>טעינת קבצים</div>
+  <div class="nav-section">מחלקות</div>
+  <div class="nav-item" data-sec="rv-chid" onclick="goto('rv-chid')"><span class="icon">🔄</span>חידושי רכב<span class="nav-badge" id="b-rv-chid">-</span></div>
+  <div class="nav-item" data-sec="dira-chid" onclick="goto('dira-chid')"><span class="icon">🔄</span>חידושי דירה<span class="nav-badge" id="b-dira-chid">-</span></div>
+  <div class="nav-item" data-sec="mokad" onclick="goto('mokad')"><span class="icon">📞</span>מוקד לידים<span class="nav-badge" id="b-mokad">-</span></div>
+  <div class="nav-item" data-sec="mishkanta" onclick="goto('mishkanta')"><span class="icon">🏠</span>משכנתאות<span class="nav-badge" id="b-mishkanta">-</span></div>
+  <div class="nav-item" data-sec="rv-chadash" onclick="goto('rv-chadash')"><span class="icon">🚗</span>רכב חדש<span class="nav-badge" id="b-rv-chadash">-</span></div>
+  <div class="nav-item" data-sec="dira-chadash" onclick="goto('dira-chadash')"><span class="icon">🏡</span>דירה חדש<span class="nav-badge" id="b-dira-chadash">-</span></div>
+  <div class="nav-item" data-sec="hachlafot" onclick="goto('hachlafot')"><span class="icon">🔃</span>החלפות<span class="nav-badge" id="b-hachlafot">-</span></div>
+  <div class="nav-item" data-sec="chova" onclick="goto('chova')"><span class="icon">📋</span>חובה/כיסוי זמני<span class="nav-badge" id="b-chova">-</span></div>
+  <div class="nav-item" data-sec="hutz" onclick="goto('hutz')"><span class="icon">✈️</span>חו"ל<span class="nav-badge" id="b-hutz">-</span></div>
+  <div class="nav-item" data-sec="esek" onclick="goto('esek')"><span class="icon">💼</span>עסקים<span class="nav-badge" id="b-esek">-</span></div>
+  <div class="nav-section">סיכומים</div>
+  <div class="nav-item" data-sec="branches" onclick="goto('branches')"><span class="icon">🚗</span>רכב חדש לפי סניפים</div>
+  <div class="nav-item" data-sec="branches-dira" onclick="goto('branches-dira')"><span class="icon">🏠</span>דירה לפי סניפים</div>
+  <div class="nav-item" data-sec="backoffice" onclick="goto('backoffice')"><span class="icon">⭐</span>בק אופיס<span class="nav-badge" id="b-backoffice">-</span></div>
+  <div class="nav-item" data-sec="premavg" onclick="goto('premavg')"><span class="icon">💰</span>פרמיה ממוצעת</div>
+  <div class="nav-item" data-sec="status-summary" onclick="goto('status-summary')"><span class="icon">📊</span>סטטוס לפי מקור</div>
+</div>
+
+<div class="main">
+
+<!-- UPLOAD -->
+<div class="section active" id="sec-upload">
+  <div class="upload-area" id="dropzone">
+    <div class="upload-title">📊 מערכת ניתוח דוחות</div>
+    <div class="upload-sub">העלה את קבצי ה-XLS של 2026 ו-2025 לניתוח מלא</div>
+    <div class="upload-btns">
+      <label class="ubtn y26">📁 קובץ 2026<input type="file" accept=".xls,.xlsx" id="f26" hidden onchange="loadFile(this,26)"></label>
+      <label class="ubtn y25">📁 קובץ 2025<input type="file" accept=".xls,.xlsx" id="f25" hidden onchange="loadFile(this,25)"></label>
+      <label class="ubtn" style="background:#7c3aed">📁 דוח סופי אשתקד<input type="file" accept=".xls,.xlsx" id="fprev" hidden onchange="loadFile(this,'prev')"></label>
+    </div>
+    <div class="chips" id="chips">
+      <div class="chip wait" id="chip26">⏳ קובץ 2026 – טרם נטען</div>
+      <div class="chip wait" id="chip25">⏳ קובץ 2025 – טרם נטען</div>
+      <div class="chip wait" id="chipprev" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd">📋 דוח סופי אשתקד – טרם נטען</div>
+    </div>
+  </div>
+  <div class="empty"><div class="ico">📈</div><p>טען את שני הקבצים כדי להציג את הניתוח המלא</p></div>
+</div>
+
+<!-- DYNAMIC SECTIONS -->
+<div class="section" id="sec-rv-chid"></div>
+<div class="section" id="sec-dira-chid"></div>
+<div class="section" id="sec-mokad"></div>
+<div class="section" id="sec-mishkanta"></div>
+<div class="section" id="sec-rv-chadash"></div>
+<div class="section" id="sec-dira-chadash"></div>
+<div class="section" id="sec-hachlafot"></div>
+<div class="section" id="sec-chova"></div>
+<div class="section" id="sec-hutz"></div>
+<div class="section" id="sec-esek"></div>
+<div class="section" id="sec-branches"></div>
+<div class="section" id="sec-branches-dira"></div>
+<div class="section" id="sec-backoffice"></div>
+<div class="section" id="sec-premavg"></div>
+<div class="section" id="sec-status-summary"></div>
+<div class="section" id="sec-compare"></div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let D26=[], D25=[], DPREV=[];
+const STAGE='3. הפקה';
+const COL26='סוג משני', COL25='מצב טיפול משני';
+
+// ── Nav ──────────────────────────────────────────────────────────────────
+function goto(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  document.querySelector(`[data-sec="${id}"]`).classList.add('active');
+}
+
+// ── File loading ──────────────────────────────────────────────────────────
+function loadFile(inp,yr){
+  const f=inp.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+    if(yr===26){D26=rows;document.getElementById('chip26').className='chip ok';document.getElementById('chip26').textContent='✅ 2026: '+f.name;}
+    else if(yr==='prev'){DPREV=rows;document.getElementById('chipprev').className='chip ok';document.getElementById('chipprev').style='background:#ede9fe;color:#5b21b6;border:1px solid #7c3aed';document.getElementById('chipprev').textContent='✅ דוח סופי: '+f.name;if(D26.length&&D25.length){_covCol=null;try{buildAll();}catch(e){console.error(e);}}return;}
+    else{D25=rows;document.getElementById('chip25').className='chip ok';document.getElementById('chip25').textContent='✅ 2025: '+f.name;}
+    document.getElementById('topbar-status').textContent=`2026: ${D26.length||0} שורות | 2025: ${D25.length||0} שורות`;
+    if(D26.length&&D25.length){
+      _covCol=null;
+      document.getElementById('btn-excel').style.display='block';
+      document.getElementById('btn-save').style.display='block';
+      try{buildAll();goto('rv-chid');}catch(e){console.error('buildAll error:',e);}
+    }
+  };
+  r.readAsArrayBuffer(f);
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────
+const gn=s=>String(s||'').trim().split(/\s+/)[0];
+const gb=s=>{const p=String(s||'').trim().split(/\s+/);return p[1]||'';};
+const pct=(a,b)=>b>0?a/b:0;
+const fp=v=>(v*100).toFixed(1)+'%';
+const fn=v=>v||v===0?Math.round(v).toLocaleString('he-IL'):'-';
+const isProd=r=>r['סוג הצעה']===STAGE;
+const isHopak26=r=>String(r[COL26]||'').includes('הופק');
+const isShichluf=r=>String(r['תקינות']||'').includes('שיחל');
+function extractProd(s){
+  s=String(s||'');
+  if(s.includes('הופק')){
+    for(const sep of ['ע"י ','ע\' ','עי ']){if(s.includes(sep))return s.split(sep,2)[1].trim();}
+  }
+  return null;
+}
+function getDept(ag){
+  ag=String(ag||'');
+  for(const d of ['רכב חידוש','דירה חידוש','רכב חדש','דירה חדש','החלפות','משכנתא','מוקד לידים','חובה','עסק','נסיעות']){
+    if(ag.includes(d))return d;
+  }
+  return 'אחר';
+}
+function filt26(kw,{noMagar=true,exclMishni=[],exclStatus=[]}={}){
+  return D26.filter(r=>{
+    const ag=String(r['סוכן']||'');
+    if(!ag.includes(kw))return false;
+    if(noMagar&&ag.includes('מאגר'))return false;
+    if(exclMishni.some(k=>String(r[COL26]||'').includes(k)))return false;
+    if(exclStatus.some(k=>String(r['סטטוס']||'').includes(k)))return false;
+    return true;
+  });
+}
+function filt25(kw,{noMagar=true,exclMishni=[],exclStatus=[]}={}){
+  return D25.filter(r=>{
+    const ag=String(r['סוכן']||'');
+    if(!ag.includes(kw))return false;
+    if(noMagar&&ag.includes('מאגר'))return false;
+    if(exclMishni.some(k=>String(r[COL25]||'').includes(k)))return false;
+    if(exclStatus.some(k=>String(r['סטטוס']||'').includes(k)))return false;
+    return true;
+  });
+}
+
+// Agent stats
+function agStats(f26,f25){
+  const names=[...new Set([...f26.map(r=>gn(r['סוכן'])),...f25.map(r=>gn(r['סוכן']))])].sort();
+  const premCol=getPremCol([...f26,...f25]);
+  const riderCol=getRiderCol([...f26,...f25]);
+  return names.map(n=>{
+    const r26=f26.filter(r=>gn(r['סוכן'])===n), r25=f25.filter(r=>gn(r['סוכן'])===n);
+    const p26=r26.filter(isProd).length,t26=r26.length,p25=r25.filter(isProd).length,t25=r25.length;
+    const prod26=r26.filter(isProd);
+    let avgPrem=null,avgRider=null;
+    if(premCol&&prod26.length){const v=prod26.map(r=>parseFloat(r[premCol])||0).filter(x=>x>0);if(v.length)avgPrem=v.reduce((a,b)=>a+b,0)/v.length;}
+    if(riderCol&&prod26.length){const v=prod26.map(r=>parseFloat(r[riderCol])||0).filter(x=>x>0);if(v.length)avgRider=v.reduce((a,b)=>a+b,0)/v.length;}
+    return{n,p26,t26,p25,t25,pct26:pct(p26,t26),pct25:pct(p25,t25),avgPrem,avgRider};
+  });
+}
+function brStats(f26,f25){
+  const branches=[...new Set([...f26.map(r=>gb(r['סוכן'])),...f25.map(r=>gb(r['סוכן']))])].filter(b=>b).sort();
+  return branches.map(b=>{
+    const r26=f26.filter(r=>gb(r['סוכן'])===b),r25=f25.filter(r=>gb(r['סוכן'])===b);
+    const p26=r26.filter(isProd).length,t26=r26.length,p25=r25.filter(isProd).length,t25=r25.length;
+    return{n:b,p26,t26,p25,t25,pct26:pct(p26,t26),pct25:pct(p25,t25)};
+  });
+}
+let _covCol=null;
+function getCovCol(rows){
+  if(_covCol)return _covCol;
+  // מחפש על כל D26 כדי למצוא עמודה שמכילה "מקיף"
+  const dataset=D26&&D26.length?D26:(rows||[]);
+  if(!dataset.length)return null;
+  const k=Object.keys(dataset[0]);
+  _covCol=k.find(c=>dataset.slice(0,50).some(r=>String(r[c]||'')==='מקיף'||String(r[c]||'')==='צד ג'))||null;
+  return _covCol;
+}
+function isMkfRow(r){const c=getCovCol(null);return c?String(r[c]||'').includes('מקיף'):false;}
+function isTsgRow(r){const c=getCovCol(null);return c?String(r[c]||'').includes('צד'):false;}
+function mkfTsg(rows){
+  if(!rows.length)return{mkf:0,tsg:0};
+  const k=Object.keys(rows[0]);
+  // מחפש עמודה שמכילה ערכים כמו "מקיף" או "צד ג" בפועל
+  const col=k.find(c=>{
+    const vals=rows.slice(0,20).map(r=>String(r[c]||''));
+    return vals.some(v=>v.includes('מקיף')||v.includes('צד ג')||v==='צד"ג');
+  })||null;
+  if(!col)return{mkf:0,tsg:0};
+  const vals=rows.map(r=>String(r[col]||''));
+  return{mkf:vals.filter(v=>v.includes('מקיף')).length,
+         tsg:vals.filter(v=>v.includes('צד')).length};
+}
+function alphaSort(arr){return [...arr].sort((a,b)=>a.n.localeCompare(b.n,'he'));}
+
+// ── Column detection ──────────────────────────────────────────────────────
+const getPremCol=rows=>{if(!rows.length)return null;const k=Object.keys(rows[0]);const exact=['ס.ח קסקו פרמיה','ס.ח קסקו-פרמיה','פרמיה','פרמיה שנתית'];for(const c of exact)if(k.includes(c))return c;return k.find(c=>c.includes('פרמיה')&&!c.includes('ריידר')&&!c.includes('סוג'))||null;}
+const getRiderCol=rows=>{if(!rows.length)return null;const k=Object.keys(rows[0]);return k.find(c=>c.includes('ריידר'))||null;}
+const getSourceCol=rows=>{
+  if(!rows.length)return null;
+  const k=Object.keys(rows[0]);
+  const cands=['מקור לקוח','מקור','ערוץ','ערוץ שיווק','מקור הגעה','כיצד הגעת','מקור ההצעה','ערוץ הגעה','סטטוס'];
+  for(const c of cands)if(k.includes(c))return c;
+  const byName=k.find(c=>c.includes('מקור')||c.includes('ערוץ'));
+  if(byName)return byName;
+  const srcKeywords=['לקוח קיים','דרך מבוטח','פנייה','המלצה','אינטרנט','פייסבוק','גוגל','לקוח חדש','שיווק'];
+  return k.find(c=>rows.slice(0,50).some(r=>srcKeywords.some(kw=>String(r[c]||'').includes(kw))))||null;
+}
+
+// ── Rendering ──────────────────────────────────────────────────────────────
+function dc(v){return v>0.001?'pos':v<-0.001?'neg':'neu';}
+function dn(v){return v>0?'pos':v<0?'neg':'neu';}
+
+// ── Drill-down registry ───────────────────────────────────────────────────
+const DRILL={};
+let _drillKey=0;
+function getCompanyCol(rows){
+  if(!rows.length)return null;
+  const k=Object.keys(rows[0]);
+  const cands=['חברת ביטוח','חברה','ס.ח קסקו-חברה','ס.ח קסקו חברה'];
+  for(const c of cands)if(k.includes(c))return c;
+  return k.find(c=>c.includes('חברה'))||null;
+}
+function normalizeCompany(name){
+  const n=String(name||'').trim();
+  const low=n.toLowerCase();
+  const MAP=[
+    ['פניקס',    ['פניקס','הפניקס','phoenix']],
+    ['מגדל',     ['מגדל']],
+    ['שומרה',    ['שומרה','שומרה C שארפ','שומרה c']],
+    ['הכשרה',    ['הכשרה','הכשרה ביטוח']],
+    ['שלמה',     ['שלמה','שלמה פיקס','שלמה fixer','שלמה ביטוח']],
+    ['שירביט',   ['שירביט','שירביט בסט']],
+    ['הראל',     ['הראל','הראל ביטוח']],
+    ['אנקור',    ['אנקור']],
+    ['כלל',      ['כלל','כלל ביטוח']],
+    ['איילון',   ['איילון']],
+    ['מנורה',    ['מנורה','מנורה מבטחים']],
+    ['ביטוח ישיר',['ביטוח ישיר']],
+    ['הפועלים',  ['בנק הפועלים','הפועלים']],
+    ['וישור',    ['וישור','viesure']],
+    ['מגדל לייט',['מגדל לייט']],
+  ];
+  for(const[canonical,variants]of MAP){
+    if(variants.some(v=>low.includes(v.toLowerCase())))return canonical;
+  }
+  return n;
+}
+
+function toggleDrill(btn, key){
+  const tr=btn.closest('tr');
+  let sub=tr.nextElementSibling;
+  if(sub&&sub.classList.contains('drill-row')){
+    sub.remove();btn.textContent='▶';return;
+  }
+  btn.textContent='▼';
+  const rows=DRILL[key]||[];
+  const compCol=getCompanyCol(rows);
+  if(!compCol||!rows.length){
+    const newTr=document.createElement('tr');newTr.className='drill-row';
+    newTr.innerHTML=`<td colspan="20" style="padding:8px 16px;color:#888;font-size:12px">אין נתוני חברות</td>`;
+    tr.after(newTr);return;
+  }
+  const counts={};
+  rows.forEach(r=>{const c=normalizeCompany(String(r[compCol]||'').trim());if(c)counts[c]=(counts[c]||0)+1;});
+  const top5=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const total=rows.length;
+  const maxVal=top5[0]?top5[0][1]:1;
+  const COLORS=['#1E4D8C','#2E7D32','#7c3aed','#c05a1f','#0097A7'];
+  const bars=top5.map(([c,n],i)=>`
+    <div style="display:flex;align-items:center;gap:8px;margin:5px 0;direction:rtl">
+      <div style="width:100px;font-size:11px;font-weight:600;color:#1e293b;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${c}">${c}</div>
+      <div style="flex:1;background:#f1f5f9;border-radius:4px;height:18px;overflow:hidden">
+        <div style="height:100%;width:${Math.round(n/maxVal*100)}%;background:${COLORS[i]};border-radius:4px;transition:width .3s"></div>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:${COLORS[i]};width:28px;text-align:left">${n}</div>
+      <div style="font-size:10px;color:#64748b;width:36px">${fp(n/total)}</div>
+    </div>`).join('');
+  const newTr=document.createElement('tr');
+  newTr.className='drill-row';
+  newTr.innerHTML=`<td colspan="20" style="padding:10px 16px;background:#f8fafc;border-bottom:2px solid #e2e8f0">
+    <div style="font-size:11px;color:#64748b;margin-bottom:6px;font-weight:600">חברות מובילות בהפקה (2026)</div>
+    <div style="max-width:420px">${bars}</div>
+  </td>`;
+  tr.after(newTr);
+}
+
+function agTable(agents,{withCar=false,rows26=[]}={}){
+  let totP26=0,totT26=0,totP25=0,totT25=0,totMkf=0,totTsg=0;
+  const rows=alphaSort(agents).map(ag=>{
+    const{n,p26,t26,p25,t25,pct26,pct25}=ag;
+    totP26+=p26;totT26+=t26;totP25+=p25;totT25+=t25;
+    const dp=pct26-pct25,dt=t26-t25;
+    let car='';
+    if(withCar&&ag.mkf){const{mkf,tsg}=ag.mkf;totMkf+=mkf;totTsg+=tsg;const tot=mkf+tsg;
+      car=`<td class="mkf">${fn(mkf)}</td><td class="mkf">${fn(tsg)}</td><td class="mkf">${tot>0?fp(mkf/tot):'-'}</td><td class="mkf">${tot>0?fp(tsg/tot):'-'}</td>`;}
+    // רישום drill data
+    let drillBtn='';
+    if(rows26.length){
+      const key='dk_'+(++_drillKey);
+      DRILL[key]=rows26.filter(r=>gn(r['סוכן'])===n&&isProd(r));
+      drillBtn=`<button onclick="toggleDrill(this,'${key}')" style="background:none;border:none;cursor:pointer;font-size:10px;color:#64748b;padding:0 4px;vertical-align:middle">▶</button>`;
+    }
+    return`<tr>
+      <td class="name">${drillBtn}${n}</td>
+      <td class="d26">${fn(p26)}</td><td class="d26">${fn(t26)}</td><td class="d26">${fp(pct26)}</td>
+      <td class="d25">${fn(p25)}</td><td class="d25">${fn(t25)}</td><td class="d25">${fp(pct25)}</td>
+      <td class="${dc(dp)}">${dp>0?'+':''}${fp(dp)}</td><td class="${dn(dt)}">${dt>0?'+':''}${fn(dt)}</td>${car}</tr>`;
+  });
+  const tp26=pct(totP26,totT26),tp25=pct(totP25,totT25);
+  let totCar='';
+  if(withCar){const tot=totMkf+totTsg;
+    totCar=`<td>${fn(totMkf)}</td><td>${fn(totTsg)}</td><td>${tot>0?fp(totMkf/tot):'-'}</td><td>${tot>0?fp(totTsg/tot):'-'}</td>`;}
+  rows.push(`<tr class="total"><td>סה"כ מצטבר</td>
+    <td>${fn(totP26)}</td><td>${fn(totT26)}</td><td>${fp(tp26)}</td>
+    <td>${fn(totP25)}</td><td>${fn(totT25)}</td><td>${fp(tp25)}</td>
+    <td class="${dc(tp26-tp25)}">${tp26>tp25?'+':''}${fp(tp26-tp25)}</td>
+    <td class="${dn(totT26-totT25)}">${totT26>totT25?'+':''}${fn(totT26-totT25)}</td>${totCar}</tr>`);
+
+  const carHdr=withCar?'<th colspan="4" class="hg">יחס כיסוי</th>':'';
+  const carHdr2=withCar?'<th class="hg">מקיף</th><th class="hg">צד"ג</th><th class="hg">% מקיף</th><th class="hg">% צד"ג</th>':'';
+  return`<table><thead>
+    <tr><th rowspan="2" class="hd">שם</th>
+        <th colspan="3" class="h26">2026</th>
+        <th colspan="3" class="h25">2025</th>
+        <th colspan="2" class="hd">שינוי</th>${carHdr}</tr>
+    <tr><th class="h26">הפקה</th><th class="h26">סה"כ</th><th class="h26">%</th>
+        <th class="h25">הפקה</th><th class="h25">סה"כ</th><th class="h25">%</th>
+        <th class="hd">Δ%</th><th class="hd">Δכמות</th>${carHdr2}</tr>
+    </thead><tbody>${rows.join('')}</tbody></table>`;
+}
+
+function card(title,html,badge=''){
+  return`<div class="card">
+    <div class="card-hdr"><h3>${title}</h3>${badge?`<span class="badge">${badge}</span>`:''}</div>
+    <div class="card-body">${html}</div></div>`;
+}
+function statsBar(rows26){
+  const p=rows26.filter(isProd).length,t=rows26.length;
+  return`<div class="stats-bar">
+    <div class="stat s-blue"><div class="stat-lbl">🔵 הפקה 2026</div><div class="stat-val">${fn(p)}</div></div>
+    <div class="stat s-red"><div class="stat-lbl">📋 סה"כ הצעות</div><div class="stat-val">${fn(t)}</div></div>
+    <div class="stat s-gold"><div class="stat-lbl">📊 % סגירה</div><div class="stat-val">${fp(pct(p,t))}</div></div>
+  </div>`;
+}
+
+function sourceCard(f26,title='מקור לקוח לפי סוכן'){
+  const col=getSourceCol(f26);
+  if(!col)return'';
+  const agents=[...new Set(f26.map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+  const allSources=[...new Set(f26.map(r=>String(r[col]||'').trim()))].filter(Boolean);
+  if(!allSources.length)return'';
+  const pivot={};
+  agents.forEach(ag=>{pivot[ag]={};});
+  f26.forEach(r=>{const ag=gn(r['סוכן']);const src=String(r[col]||'').trim();if(ag&&src&&pivot[ag])pivot[ag][src]=(pivot[ag][src]||0)+1;});
+  const sourceTots={};allSources.forEach(s=>sourceTots[s]=0);
+  agents.forEach(ag=>allSources.forEach(s=>sourceTots[s]+=(pivot[ag][s]||0)));
+  const sortedSrc=[...allSources].sort((a,b)=>(sourceTots[b]||0)-(sourceTots[a]||0));
+  const hdrs=sortedSrc.map(s=>`<th class="h26" style="max-width:90px;white-space:normal;font-size:10px">${s}</th>`).join('');
+  let rows='';
+  agents.forEach(ag=>{
+    const tot=allSources.reduce((s,src)=>s+(pivot[ag][src]||0),0);
+    if(!tot)return;
+    const cells=sortedSrc.map(src=>{const v=pivot[ag][src]||0;return v?`<td class="d26">${v}</td>`:`<td class="neu">-</td>`;}).join('');
+    rows+=`<tr><td class="name">${ag}</td>${cells}<td class="tot">${tot}</td></tr>`;
+  });
+  const totCells=sortedSrc.map(src=>`<td class="tot"><b>${sourceTots[src]||0}</b></td>`).join('');
+  const grand=allSources.reduce((s,src)=>s+(sourceTots[src]||0),0);
+  rows+=`<tr class="total"><td>סה"כ</td>${totCells}<td>${grand}</td></tr>`;
+  return card(`${title}`,`<table><thead><tr><th class="hd">סוכן</th>${hdrs}<th class="hd">סה"כ</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
+
+function premBasicCard(rows26, label){
+  const premCol=getPremCol(rows26);
+  if(!premCol)return'';
+  const agents=[...new Set(rows26.filter(isProd).map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+  if(!agents.length)return'';
+  const fmt=v=>v!=null?Math.round(v).toLocaleString('he-IL')+' ₪':'-';
+  let grandAll=0,grandHop=0;
+  const trows=agents.map(n=>{
+    const prod=rows26.filter(r=>gn(r['סוכן'])===n&&isProd(r));
+    const hopak=prod.filter(isHopak26);
+    const sumAll=prod.reduce((s,r)=>s+(parseFloat(r[premCol])||0),0);
+    const sumHop=hopak.reduce((s,r)=>s+(parseFloat(r[premCol])||0),0);
+    grandAll+=sumAll; grandHop+=sumHop;
+    return`<tr>
+      <td class="name">${n}</td>
+      <td class="d26">${prod.length}</td>
+      <td class="d26">${hopak.length}</td>
+      <td class="prem">${fmt(sumAll)}</td>
+      <td class="prem" style="background:#FFF0D4">${sumHop>0?fmt(sumHop):'-'}</td>
+    </tr>`;
+  });
+  trows.push(`<tr class="total">
+    <td>סה"כ</td><td></td><td></td>
+    <td class="prem">${fmt(grandAll)}</td>
+    <td class="prem" style="background:#FFF0D4">${fmt(grandHop)}</td>
+  </tr>`);
+  return card(label,`<table><thead><tr>
+    <th class="hd">משווק</th>
+    <th class="h26">הפקות</th>
+    <th class="h26">הופק ע"י</th>
+    <th style="background:#92400e;color:#fff">סה"כ פרמיה בהפקה</th>
+    <th style="background:#c05a1f;color:#fff">סה"כ פרמיה שהופקה</th>
+  </tr></thead><tbody>${trows.join('')}</tbody></table>`);
+}
+
+function shlavCard(rows26, label){
+  // מוצא שורות בסטטוס "שלב שיווק"
+  const shlavRows=rows26.filter(r=>String(r['סטטוס']||'').includes('שלב שיווק'));
+  if(!shlavRows.length)return'';
+  const agents=[...new Set(shlavRows.map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+  let total=0;
+  const trows=agents.map(n=>{
+    const cnt=shlavRows.filter(r=>gn(r['סוכן'])===n).length;
+    total+=cnt;
+    const pct_of=fp(cnt/shlavRows.length);
+    return`<tr><td class="name">${n}</td><td class="d26">${cnt}</td><td class="d26">${pct_of}</td></tr>`;
+  });
+  trows.push(`<tr class="total"><td>סה"כ</td><td>${total}</td><td>100%</td></tr>`);
+  return card(label,`<table><thead><tr>
+    <th class="hd">משווק</th>
+    <th style="background:#7c3aed;color:#fff">כמות בשלב שיווק</th>
+    <th style="background:#7c3aed;color:#fff">% מסה"כ שלב שיווק</th>
+  </tr></thead><tbody>${trows.join('')}</tbody></table>`);
+}
+
+function compTableBranch(depts, title){
+  if(!DPREV.length)return'';
+  const BRANCHES=['נהריה',"צ'ק-פוסט",'מוצקין','ק.אתא','נו"ש','כרמיאל','יקנעם','כלים','סוכנים'];
+  const Y26='#FFF59D',YPREV='#E8D5F5',YD='#E0F7FA';
+  const TH26='#F9A825',THPREV='#7c3aed',THD='#0097A7';
+  function gs(ds,br){const rows=ds.filter(r=>{const ag=String(r['סוכן']||'');return gb(ag)===br&&depts.some(d=>ag.includes(d))&&!ag.includes('מאגר');});return{p:rows.filter(isProd).length,t:rows.length,pct:pct(rows.filter(isProd).length,rows.length)};}
+  function gt(ds,wm){const rows=ds.filter(r=>{const ag=String(r['סוכן']||'');return depts.some(d=>ag.includes(d))&&(wm?ag.includes('מאגר'):!ag.includes('מאגר'));});return{p:rows.filter(isProd).length,t:rows.length,pct:pct(rows.filter(isProd).length,rows.length)};}
+  function dc2(v,isP){const cls=v>0?'color:#1B6B2F;font-weight:700':v<0?'color:#B91C1C;font-weight:700':'color:#64748B';return`<td style="${cls}">${v>0?'+':''}${isP?fp(v):fn(v)}</td>`;}
+  let rows='';
+  BRANCHES.forEach(br=>{const s=gs(D26,br),p=gs(DPREV,br);rows+=`<tr><td class="name">${br}</td><td style="background:${Y26}">${fn(s.p)}</td><td style="background:${Y26}">${fn(s.t)}</td><td style="background:${Y26}">${fp(s.pct)}</td><td style="background:${YPREV}">${fn(p.p)}</td><td style="background:${YPREV}">${fn(p.t)}</td><td style="background:${YPREV}">${fp(p.pct)}</td>${dc2(s.p-p.p,false)}${dc2(s.t-p.t,false)}${dc2(s.pct-p.pct,true)}</tr>`;});
+  const nl=gt(D26,false),nlp=gt(DPREV,false),il=gt(D26,true),ilp=gt(DPREV,true);
+  rows+=`<tr style="font-weight:700;background:#fffde7"><td class="name">ללא אינטרנטיות</td><td style="background:${Y26}">${fn(nl.p)}</td><td style="background:${Y26}">${fn(nl.t)}</td><td style="background:${Y26}">${fp(nl.pct)}</td><td style="background:${YPREV}">${fn(nlp.p)}</td><td style="background:${YPREV}">${fn(nlp.t)}</td><td style="background:${YPREV}">${fp(nlp.pct)}</td>${dc2(nl.p-nlp.p,false)}${dc2(nl.t-nlp.t,false)}${dc2(nl.pct-nlp.pct,true)}</tr>`;
+  rows+=`<tr style="font-weight:700;background:#fce4ec"><td class="name">הצעות אינטרנטיות</td><td style="background:${Y26}">${fn(il.p)}</td><td style="background:${Y26}">${fn(il.t)}</td><td style="background:${Y26}">${fp(il.pct)}</td><td style="background:${YPREV}">${fn(ilp.p)}</td><td style="background:${YPREV}">${fn(ilp.t)}</td><td style="background:${YPREV}">${fp(ilp.pct)}</td>${dc2(il.p-ilp.p,false)}${dc2(il.t-ilp.t,false)}${dc2(il.pct-ilp.pct,true)}</tr>`;
+  const tp=nl.p+il.p,tt=nl.t+il.t,tpp=nlp.p+ilp.p,ttp=nlp.t+ilp.t;
+  rows+=`<tr class="total"><td>סה"כ</td><td>${fn(tp)}</td><td>${fn(tt)}</td><td>${fp(pct(tp,tt))}</td><td>${fn(tpp)}</td><td>${fn(ttp)}</td><td>${fp(pct(tpp,ttp))}</td>${dc2(tp-tpp,false)}${dc2(tt-ttp,false)}${dc2(pct(tp,tt)-pct(tpp,ttp),true)}</tr>`;
+  return card(title,`<table><thead><tr><th rowspan="2" class="hd">סניפים</th><th colspan="3" style="background:${TH26};color:#fff">נכון להיום (2026)</th><th colspan="3" style="background:${THPREV};color:#fff">דוח סופי אשתקד</th><th colspan="3" style="background:${YD};color:#333">הפרש</th></tr><tr><th style="background:${Y26}">הפקה</th><th style="background:${Y26}">הצעות</th><th style="background:${Y26}">%סגירה</th><th style="background:${YPREV}">הפקה</th><th style="background:${YPREV}">הצעות</th><th style="background:${YPREV}">%סגירה</th><th style="background:${YD}">הפקה</th><th style="background:${YD}">הצעות</th><th style="background:${YD}">%סגירה</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
+
+function buildCompare(){} // נשמר לתאימות אחורה
+
+function normalizeStatus(s){
+  const v=String(s||'').trim();
+  if(!v||v.includes('חידוש')||v==='כיסוי זמני'||v==='עדכון סקר'||v==='שלב שיווק')return null;
+  if(v.includes('לקוח קיים'))return'לקוח קיים';
+  if(v.startsWith('הפניות')||v==='פרופיט הפניות')return'הפניות';
+  if(v.includes('טלמרקטינג')||v.includes('מסלקה טלמרקטינג'))return'טלמרקטינג';
+  if(v.includes('דרך מבוטח')||v.includes('דרך קרוב')||v.includes('חבר מביא'))return'דרך מבוטח/חבר';
+  if(v.includes('דוח לידים')||v.includes('יצירת ליד')||v.includes('ליד ממכירת')||v.includes('ליד מפספורט'))return'לידים';
+  if(v.includes('אינ4יו')||v==='וואטסאפ'||v.includes('בוט חדש'))return'וואטסאפ/דיגיטל';
+  if(v.includes('דף נחיתה'))return'דף נחיתה';
+  if(v.includes('הר הביטוח'))return'הר הביטוח';
+  if(v.includes('פייסבוק')||v.includes('פרננדה')||v.includes('פוליקליק')||v.includes('גוגל')||v.includes('אתר רוזן')||v.includes('שלטי חוצות')||v.includes('מיילים'))return'פרסום/דיגיטל';
+  if(v.includes('החלפת רכב'))return'החלפת רכב';
+  if(v.includes('שינוי נהגים'))return'שינוי נהגים';
+  if(v.includes('היה לקוח')||v.includes('פנה בעבר'))return'היה לקוח/פנה בעבר';
+  if(v.includes('עתיד להחליף'))return'עתיד להחליף';
+  if(v.includes('שיחה נכנסת')||v.includes('הגיע/ה למשרד')||v.includes('עבר ברחוב'))return'פנייה ישירה';
+  if(v.includes('קידום'))return'קידום עסקי';
+  if(v.includes('רפא"ל')||v.includes('ישקר')||v.includes('בז"ן')||v.includes('אלביט')||v.includes('ישקר'))return'תאגידים';
+  return v;
+}
+
+function sourceChartCard(rows26, label){
+  const agents=[...new Set(rows26.map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+  const COLORS=['#1E4D8C','#2E7D32','#7c3aed','#c05a1f','#0097A7','#b91c1c','#d97706','#0f766e'];
+
+  const agentBlocks=agents.map(n=>{
+    const agRows=rows26.filter(r=>gn(r['סוכן'])===n);
+    if(!agRows.length)return'';
+    const counts={};
+    agRows.forEach(r=>{
+      const s=normalizeStatus(r['סטטוס']);
+      if(s)counts[s]=(counts[s]||0)+1;
+    });
+    const total=Object.values(counts).reduce((a,b)=>a+b,0);
+    if(!total)return'';
+    const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    const maxV=top[0]?top[0][1]:1;
+    const bars=top.map(([s,v],i)=>`
+      <div style="display:flex;align-items:center;gap:6px;margin:3px 0;direction:rtl">
+        <div style="width:110px;font-size:10px;color:#334155;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${s}">${s}</div>
+        <div style="flex:1;background:#f1f5f9;border-radius:3px;height:14px;overflow:hidden">
+          <div style="height:100%;width:${Math.round(v/maxV*100)}%;background:${COLORS[i%COLORS.length]};border-radius:3px"></div>
+        </div>
+        <div style="font-size:10px;font-weight:700;color:${COLORS[i%COLORS.length]};width:22px;text-align:left">${v}</div>
+        <div style="font-size:9px;color:#94a3b8;width:34px">${fp(v/total)}</div>
+      </div>`).join('');
+    return`<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;min-width:230px;flex:1">
+      <div style="font-size:11px;font-weight:700;color:#1e293b;margin-bottom:6px;border-bottom:2px solid #e2e8f0;padding-bottom:4px">${n} <span style="font-weight:400;color:#64748b">(${total})</span></div>
+      ${bars}
+    </div>`;
+  }).filter(Boolean).join('');
+
+  if(!agentBlocks)return'';
+  return card(label,`<div style="display:flex;flex-wrap:wrap;gap:10px;direction:rtl">${agentBlocks}</div>`);
+}
+
+function buildStatusSummary(){
+  const DEPTS=[
+    {label:'רכב חדש',      rows:filt26('רכב חדש',{exclMishni:['כפל']})},
+    {label:'דירה חדש',     rows:filt26('דירה חדש',{exclMishni:['כפל'],exclStatus:['עדכון סקר']})},
+    {label:'משכנתאות',     rows:D26.filter(r=>String(r['סוכן']||'').includes('משכנתא'))},
+    {label:'מוקד לידים',   rows:D26.filter(r=>String(r['סוכן']||'').includes('מוקד לידים'))},
+    {label:'חו"ל',         rows:filt26('חו"ל')},
+    {label:'עסקים',        rows:filt26('עסקים')},
+  ];
+  const allRows=[].concat(...DEPTS.map(d=>d.rows));
+
+  function makeTable(rows, title){
+    const stats={};
+    rows.forEach(r=>{
+      const s=normalizeStatus(r['סטטוס']);if(!s)return;
+      if(!stats[s])stats[s]={total:0,prod:0};
+      stats[s].total++;if(isProd(r))stats[s].prod++;
+    });
+    if(!Object.keys(stats).length)return'';
+    const sorted=Object.entries(stats).sort((a,b)=>b[1].total-a[1].total);
+    const grandTotal=sorted.reduce((s,[,v])=>s+v.total,0);
+    const grandProd=sorted.reduce((s,[,v])=>s+v.prod,0);
+    const maxT=sorted[0]?sorted[0][1].total:1;
+    const rowsHtml=sorted.map(([src,{total,prod}])=>{
+      const rate=pct(prod,total);
+      const rc=rate>=0.5?'#1B6B2F':rate>=0.3?'#c05a1f':'#B91C1C';
+      return`<tr><td class="name">${src}</td>
+        <td class="d26">${total}</td>
+        <td class="d26">${fp(total/grandTotal)}</td>
+        <td style="padding:4px 8px"><div style="background:#f1f5f9;border-radius:3px;height:12px;overflow:hidden"><div style="height:100%;width:${Math.round(total/maxT*100)}%;background:#1E4D8C;border-radius:3px"></div></div></td>
+        <td class="d26">${prod}</td>
+        <td style="font-weight:700;color:${rc};text-align:center">${fp(rate)}</td>
+      </tr>`;
+    });
+    rowsHtml.push(`<tr class="total"><td>סה"כ</td><td>${grandTotal}</td><td>100%</td><td></td><td>${grandProd}</td><td style="font-weight:700;color:#1E4D8C">${fp(pct(grandProd,grandTotal))}</td></tr>`);
+    return card(title,`<table><thead><tr>
+      <th class="hd">מקור</th><th class="h26">הצעות</th><th class="h26">% מסה"כ</th>
+      <th class="h26" style="min-width:100px">התפלגות</th><th class="h26">הפקות</th><th class="h26">% סגירה</th>
+    </tr></thead><tbody>${rowsHtml.join('')}</tbody></table>`);
+  }
+
+  function crossTable(){
+    const srcTots={};
+    allRows.forEach(r=>{const s=normalizeStatus(r['סטטוס']);if(s)srcTots[s]=(srcTots[s]||0)+1;});
+    const topSrcs=Object.entries(srcTots).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([s])=>s);
+    const deptHdrs=DEPTS.map(d=>`<th class="h26" style="font-size:9px;writing-mode:vertical-lr;transform:rotate(180deg);height:70px">${d.label}</th>`).join('');
+    const rowsHtml=topSrcs.map(src=>{
+      const cells=DEPTS.map(d=>{
+        const cnt=d.rows.filter(r=>normalizeStatus(r['סטטוס'])===src).length;
+        const prod=d.rows.filter(r=>normalizeStatus(r['סטטוס'])===src&&isProd(r)).length;
+        if(!cnt)return`<td class="neu">-</td>`;
+        const rate=pct(prod,cnt);
+        const c=rate>=0.5?'#1B6B2F':rate>=0.3?'#c05a1f':'#B91C1C';
+        return`<td style="text-align:center;font-size:10px;color:${c};font-weight:700">${fp(rate)}<br><span style="color:#64748b;font-size:9px">(${cnt})</span></td>`;
+      }).join('');
+      const gCnt=srcTots[src]||0;
+      const gProd=allRows.filter(r=>normalizeStatus(r['סטטוס'])===src&&isProd(r)).length;
+      const gRate=pct(gProd,gCnt);
+      const gc=gRate>=0.5?'#1B6B2F':gRate>=0.3?'#c05a1f':'#B91C1C';
+      return`<tr><td class="name">${src}</td><td class="d26">${gCnt}</td><td style="font-weight:700;color:${gc}">${fp(gRate)}</td>${cells}</tr>`;
+    });
+    return card('השוואת מקורות בין מחלקות',`<div style="overflow-x:auto"><table><thead>
+      <tr><th class="hd" rowspan="2">מקור</th><th class="h26" rowspan="2">סה"כ</th><th class="h26" rowspan="2">% סגירה</th>${deptHdrs}</tr>
+    </thead><tbody>${rowsHtml.join('')}</tbody></table></div>
+    <div style="font-size:10px;color:#64748b;margin-top:4px;direction:rtl">כל תא: % סגירה + (כמות הצעות)</div>`);
+  }
+
+  document.getElementById('sec-status-summary').innerHTML=
+    `<div class="stats-bar">
+      <div class="stat s-blue"><div class="stat-lbl">סה"כ הצעות</div><div class="stat-val">${allRows.length}</div></div>
+      <div class="stat s-gold"><div class="stat-lbl">סה"כ הפקות</div><div class="stat-val">${allRows.filter(isProd).length}</div></div>
+      <div class="stat s-red"><div class="stat-lbl">% סגירה כללי</div><div class="stat-val">${fp(pct(allRows.filter(isProd).length,allRows.length))}</div></div>
+    </div>`+
+    makeTable(allRows,'כלל המחלקות – פירוט לפי מקור')+
+    DEPTS.map(d=>makeTable(d.rows,`${d.label} – לפי מקור`)).join('');
+}
+
+function buildAll(){
+  // DEBUG – מוסיף כפתור שמציג שמות עמודות
+  const dbg=document.createElement('div');
+  dbg.style='position:fixed;bottom:10px;left:10px;z-index:999';
+  dbg.innerHTML=`<button onclick="showCols()" style="background:#e11d48;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px">🔍 שמות עמודות</button>`;
+  document.body.appendChild(dbg);
+  window.showCols=()=>{
+    if(!D26.length){alert('טען קבצים קודם');return;}
+    const k=Object.keys(D26[0]);
+    const prem=k.filter(c=>c.includes('פרמיה')||c.includes('קסקו'));
+    const sug=k.find(c=>c.includes('סוג'))||'לא נמצא';
+    const vals=[...new Set(D26.slice(0,200).map(r=>String(r[sug]||'')))].filter(Boolean).slice(0,10);
+    const rider=k.filter(c=>c.includes('ריידר'));
+    const rvcRows=D26.filter(r=>String(r['סוכן']||'').includes('רכב חדש'));
+    const statVals=[...new Set((rvcRows.length?rvcRows:D26).slice(0,200).map(r=>String(r['סטטוס']||'')))].filter(Boolean).slice(0,12);
+    const sugMishniVals=[...new Set(D26.slice(0,200).map(r=>String(r['סוג משני']||r['ס.ח קסקו-סוג משני']||'')))].filter(Boolean).slice(0,10);
+    alert('עמודות פרמיה/קסקו:\n'+prem.join('\n')+
+      '\n\nעמודת סוג: '+sug+
+      '\nערכים (דוגמה): '+vals.join(' | ')+
+      '\n\nעמודת ריידר: '+(rider.join(', ')||'לא נמצא')+
+      '\n\nערכי סטטוס:\n'+statVals.join('\n')+
+      '\n\nערכי סוג משני:\n'+sugMishniVals.join('\n'));
+  };
+  const run=(name,secId,fn)=>{
+    try{fn();}catch(e){
+      console.error(name+' failed:',e);
+      const el=document.getElementById('sec-'+secId);
+      if(el)el.innerHTML=`<div style="padding:20px;color:red;font-family:monospace;direction:ltr">${name} ERROR: ${e.message}<br>${e.stack}</div>`;
+    }
+  };
+  run('RvChid','rv-chid',buildRvChid);
+  run('DiraChid','dira-chid',buildDiraChid);
+  run('Mokad','mokad',buildMokad);
+  run('Mishkanta','mishkanta',buildMishkanta);
+  run('RvChadash','rv-chadash',buildRvChadash);
+  run('DiraChadash','dira-chadash',buildDiraChadash);
+  run('Hachlafot','hachlafot',buildHachlafot);
+  run('Chova','chova',buildChova);
+  run('Hutz','hutz',buildHutz);
+  run('Esek','esek',buildEsek);
+  run('Branches','branches',buildBranches);
+  run('DiraBranches','branches-dira',buildDiraBranches);
+  run('BackOffice','backoffice',buildBackOffice);
+  run('PremAvg','premavg',buildPremAvg);
+  run('StatusSummary','status-summary',buildStatusSummary);
+}
+
+function buildRvChid(){
+  const f26=filt26('רכב חידוש'),f25=filt25('רכב חידוש');
+  const agents=agStats(f26,f25);
+  document.getElementById('b-rv-chid').textContent=agents.length;
+  document.getElementById('sec-rv-chid').innerHTML=
+    statsBar(f26)+
+    card('חידושי רכב – לפי סוכן',agTable(agents,{rows26:f26}))+
+    card('חידושי רכב – לפי סניף',agTable(brStats(f26,f25)))+
+    shlavCard(f26,'שלב שיווק – חידושי רכב');
+}
+function buildDiraChid(){
+  const f26=filt26('דירה חידוש'),f25=filt25('דירה חידוש');
+  const agents=agStats(f26,f25);
+  document.getElementById('b-dira-chid').textContent=agents.length;
+  document.getElementById('sec-dira-chid').innerHTML=
+    statsBar(f26)+
+    card('חידושי דירה – לפי סוכן',agTable(agents,{rows26:f26}))+
+    card('חידושי דירה – לפי סניף',agTable(brStats(f26,f25)))+
+    sourceCard(f26,'מקור לקוח – חידושי דירה')+
+    shlavCard(f26,'שלב שיווק – חידושי דירה');
+}
+function buildMokad(){
+  const f26=D26.filter(r=>String(r['סוכן']||'').includes('מוקד לידים חיים'));
+  const f25=D25.filter(r=>String(r['סוכן']||'').includes('מוקד לידים חיים'));
+  const p26=f26.filter(isProd),mp26=p26.length,mt26=f26.length;
+  const mp25=f25.filter(isProd).length,mt25=f25.length;
+  const hopak=p26.filter(isHopak26),nohopak=p26.filter(r=>!isHopak26(r));
+  document.getElementById('b-mokad').textContent=mt26;
+  document.getElementById('sec-mokad').innerHTML=`
+    <div class="stats-bar">
+      <div class="stat s-blue"><div class="stat-lbl">הפקה</div><div class="stat-val">${mp26}</div></div>
+      <div class="stat s-red"><div class="stat-lbl">סה"כ</div><div class="stat-val">${mt26}</div></div>
+      <div class="stat s-gold"><div class="stat-lbl">% סגירה</div><div class="stat-val">${fp(pct(mp26,mt26))}</div></div>
+    </div>
+    <div class="prem-card">
+      <div class="prem-row"><span class="lbl">✅ הופק ע"י (הועבר לחברה)</span><span class="val">${fn(hopak.length)} הפקות</span></div>
+      <div class="prem-row"><span class="lbl">💼 מכירה ישירה (לא הועבר)</span><span class="val">${fn(nohopak.length)} הפקות</span></div>
+      <div class="prem-row"><span class="lbl" style="font-weight:800">📊 סה"כ הפקות 2026</span><span class="val">${fn(mp26)}</span></div>
+    </div>
+    ${card('כמויות – השוואה 2025 vs 2026',`<table><thead>
+      <tr><th class="hd">מדד</th><th class="h26">הפקה 26</th><th class="h26">סה"כ 26</th><th class="h26">%26</th>
+          <th class="h25">הפקה 25</th><th class="h25">סה"כ 25</th><th class="h25">%25</th><th class="hd">שינוי %</th></tr>
+    </thead><tbody>
+      <tr><td class="name">חנית (כלל)</td>
+        <td class="d26">${mp26}</td><td class="d26">${mt26}</td><td class="d26">${fp(pct(mp26,mt26))}</td>
+        <td class="d25">${mp25}</td><td class="d25">${mt25}</td><td class="d25">${fp(pct(mp25,mt25))}</td>
+        <td class="${dc(pct(mp26,mt26)-pct(mp25,mt25))}">${fp(pct(mp26,mt26)-pct(mp25,mt25))}</td>
+      </tr></tbody></table>`)}
+    ${premBasicCard(f26,'פרמיה – הפקה כללית vs הופק ע"י')}`;
+}
+function buildMishkanta(){
+  const f26=D26.filter(r=>String(r['סוכן']||'').includes('משכנתא'));
+  const f25=D25.filter(r=>String(r['סוכן']||'').includes('משכנתא'));
+  const p26=f26.filter(isProd);
+  document.getElementById('b-mishkanta').textContent=f26.length;
+  const names=[...new Set(p26.map(r=>gn(r['סוכן'])))].sort();
+  let rows='',totH=0,totNH=0,totSh=0;
+  names.forEach(n=>{
+    const r=p26.filter(x=>gn(x['סוכן'])===n);
+    const h=r.filter(isHopak26),nh=r.filter(x=>!isHopak26(x)),sh=r.filter(isShichluf);
+    totH+=h.length;totNH+=nh.length;totSh+=sh.length;
+    rows+=`<tr><td class="name">${n}</td><td class="d26">${r.length}</td><td class="d26">${h.length}</td><td class="prem">${nh.length}</td><td>${sh.length}</td></tr>`;
+  });
+  rows+=`<tr class="total"><td>סה"כ</td><td>${totH+totNH}</td><td>${totH}</td><td>${totNH}</td><td>${totSh}</td></tr>`;
+  document.getElementById('sec-mishkanta').innerHTML=
+    statsBar(f26)+
+    premBasicCard(f26,'פרמיה – הפקה כללית vs הופק ע"י');
+}
+function buildRvChadash(){
+  const f26=filt26('רכב חדש',{exclMishni:['כפל']});
+  const f25=filt25('רכב חדש',{exclMishni:['כפל']});
+  const agents=agStats(f26,f25).map(ag=>({...ag,mkf:mkfTsg(f26.filter(r=>gn(r['סוכן'])===ag.n))}));
+  document.getElementById('b-rv-chadash').textContent=agents.length;
+  // mkf/tsg summary
+  const names=[...new Set(f26.filter(isProd).map(r=>gn(r['סוכן'])))].sort();
+  let mkfRows='',totP=0,totM=0,totT=0,totMP=0,totTP=0;
+  names.forEach(n=>{
+    const all=f26.filter(r=>gn(r['סוכן'])===n),prod=all.filter(isProd);
+    const{mkf:ma,tsg:ta}=mkfTsg(all),{mkf:mp,tsg:tp}=mkfTsg(prod);
+    totP+=prod.length;totM+=ma;totT+=ta;totMP+=mp;totTP+=tp;
+    const tot_all=ma+ta, tot_prod=mp+tp;
+    mkfRows+=`<tr><td class="name">${n}</td><td class="d26">${prod.length}</td>
+      <td class="mkf">${ma}</td><td class="mkf">${ta}</td>
+      <td class="mkf">${tot_all>0?fp(ma/tot_all):'-'}</td><td class="mkf">${tot_all>0?fp(ta/tot_all):'-'}</td>
+      <td class="d26">${mp}</td><td class="d26">${tp}</td>
+      <td class="d26">${tot_prod>0?fp(mp/tot_prod):'-'}</td><td class="d26">${tot_prod>0?fp(tp/tot_prod):'-'}</td></tr>`;
+  });
+  mkfRows+=`<tr class="total"><td>סה"כ</td><td>${totP}</td>
+    <td>${totM}</td><td>${totT}</td>
+    <td>${totM+totT>0?fp(totM/(totM+totT)):'-'}</td><td>${totM+totT>0?fp(totT/(totM+totT)):'-'}</td>
+    <td>${totMP}</td><td>${totTP}</td>
+    <td>${totMP+totTP>0?fp(totMP/(totMP+totTP)):'-'}</td><td>${totMP+totTP>0?fp(totTP/(totMP+totTP)):'-'}</td></tr>`;
+  document.getElementById('sec-rv-chadash').innerHTML=
+    statsBar(f26)+
+    card('רכב חדש – לפי סוכן',agTable(agents,{withCar:true,rows26:f26}));
+}
+function buildDiraChadash(){
+  const f26=filt26('דירה חדש',{exclMishni:['כפל'],exclStatus:['עדכון סקר']});
+  const f25=filt25('דירה חדש',{exclMishni:['כפל'],exclStatus:['עדכון סקר']});
+  const agents=agStats(f26,f25);
+  document.getElementById('b-dira-chadash').textContent=agents.length;
+  document.getElementById('sec-dira-chadash').innerHTML=
+    statsBar(f26)+
+    card('דירה חדש – לפי סוכן',agTable(agents,{rows26:f26}))+
+    card('דירה חדש – לפי סניף',agTable(brStats(f26,f25)))+
+    sourceCard(f26,'מקור לקוח – דירה חדש')+
+    shlavCard(f26,'שלב שיווק – דירה חדש');
+}
+function buildHachlafot(){
+  const EXCL=['כפל','נשאר ברוזן במסלול הקיים','לא רכש את הרכב','כבר מבוטח אצלנו'];
+  const f26=filt26('החלפות',{exclMishni:EXCL,exclStatus:['כיסוי זמני']});
+  const f25=filt25('החלפות',{exclMishni:EXCL,exclStatus:['כיסוי זמני']});
+  const agents=agStats(f26,f25).map(ag=>({...ag,mkf:mkfTsg(f26.filter(r=>gn(r['סוכן'])===ag.n))}));
+  document.getElementById('b-hachlafot').textContent=agents.length;
+  document.getElementById('sec-hachlafot').innerHTML=
+    statsBar(f26)+
+    card('שינויים והחלפות – לפי סוכן',agTable(agents,{withCar:true,rows26:f26}))+
+    card('שינויים והחלפות – לפי סניף',agTable(brStats(f26,f25)))+
+    sourceCard(f26,'מקור לקוח – החלפות')+
+    shlavCard(f26,'שלב שיווק – החלפות');
+}
+function buildChova(){
+  const chv26=filt26('חובה'),chv25=filt25('חובה');
+  const kis26=D26.filter(r=>r['סטטוס']==='כיסוי זמני');
+  const kis25=D25.filter(r=>r['סטטוס']==='כיסוי זמני');
+  document.getElementById('b-chova').textContent=chv26.length+kis26.length;
+  document.getElementById('sec-chova').innerHTML=
+    card('חובה בלבד',agTable(agStats(chv26,chv25)))+
+    card('כיסוי זמני',agTable(agStats(kis26,kis25)));
+}
+function buildHutz(){
+  const f26=D26.filter(r=>String(r['סוכן']||'').match(/לחו|נסיעות/));
+  const f25=D25.filter(r=>String(r['סוכן']||'').match(/לחו|נסיעות/));
+  document.getElementById('b-hutz').textContent=f26.length;
+  document.getElementById('sec-hutz').innerHTML=
+    statsBar(f26)+card('חו"ל – לפי סוכן',agTable(agStats(f26,f25)))+
+    sourceCard(f26,'מקור לקוח – חו"ל');
+}
+function buildEsek(){
+  const f26=D26.filter(r=>String(r['סוכן']||'').includes('עסק'));
+  const f25=D25.filter(r=>String(r['סוכן']||'').includes('עסק'));
+  const all=[...new Set([...f26,...f25].map(r=>gn(r['סוכן'])))].sort();
+  document.getElementById('b-esek').textContent=f26.length;
+  let rows='',totP26=0,totT26=0,totP25=0,totT25=0;
+  all.forEach(n=>{
+    ['חדש','חידוש'].forEach(sg=>{
+      const r26=f26.filter(r=>gn(r['סוכן'])===n&&String(r['סוכן']||'').includes(sg));
+      const r25=f25.filter(r=>gn(r['סוכן'])===n&&String(r['סוכן']||'').includes(sg));
+      if(!r26.length&&!r25.length)return;
+      const p26=r26.filter(isProd).length,t26=r26.length,p25=r25.filter(isProd).length,t25=r25.length;
+      const dp=pct(p26,t26)-pct(p25,t25),dt=t26-t25;
+      totP26+=p26;totT26+=t26;totP25+=p25;totT25+=t25;
+      rows+=`<tr><td class="name">${n}</td><td>${sg}</td>
+        <td class="d26">${p26}</td><td class="d26">${t26}</td><td class="d26">${fp(pct(p26,t26))}</td>
+        <td class="d25">${p25}</td><td class="d25">${t25}</td><td class="d25">${fp(pct(p25,t25))}</td>
+        <td class="${dc(dp)}">${fp(dp)}</td><td class="${dn(dt)}">${dt>0?'+':''}${dt}</td></tr>`;
+    });
+  });
+  rows+=`<tr class="total"><td>סה"כ</td><td>-</td><td>${totP26}</td><td>${totT26}</td><td>${fp(pct(totP26,totT26))}</td>
+    <td>${totP25}</td><td>${totT25}</td><td>${fp(pct(totP25,totT25))}</td>
+    <td class="${dc(pct(totP26,totT26)-pct(totP25,totT25))}">${fp(pct(totP26,totT26)-pct(totP25,totT25))}</td><td>-</td></tr>`;
+  document.getElementById('sec-esek').innerHTML=statsBar(f26)+card('עסקים – חדש וחידוש',
+    `<table><thead><tr><th class="hd">סוכן</th><th class="hd">סוג</th>
+      <th class="h26">הפקה</th><th class="h26">סה"כ</th><th class="h26">%</th>
+      <th class="h25">הפקה 25</th><th class="h25">סה"כ 25</th><th class="h25">% 25</th>
+      <th class="hd">Δ%</th><th class="hd">Δכמות</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
+function buildBranches(){
+  const BRANCHES=['נהריה',"צ'ק-פוסט",'מוצקין','ק.אתא','נו"ש','כרמיאל','יקנעם','כלים','סוכנים'];
+  const CAR_DEPTS=['רכב חדש'];
+  const DIRA_DEPTS=['דירה חידוש','דירה חדש'];
+
+  const Y26='#FFF59D',Y25='#F8D7DA',YD='#E0F7FA',YG='#E8F5E9';
+  const TH26='#F9A825',TH25='#C0392B',THD='#0097A7',THG='#2E7D32';
+
+  function brTable(depts, title, withCoverage=false){
+    function getRows(dataSet, withMagar){
+      return dataSet.filter(r=>{
+        const ag=String(r['סוכן']||'');
+        return depts.some(d=>ag.includes(d)) && (withMagar?ag.includes('מאגר'):!ag.includes('מאגר'));
+      });
+    }
+    function branchStats(br, yr){
+      const ds=yr===26?D26:D25;
+      const rows=ds.filter(r=>{
+        const ag=String(r['סוכן']||'');
+        return gb(ag)===br && depts.some(d=>ag.includes(d)) && !ag.includes('מאגר');
+      });
+      const p=rows.filter(isProd).length, t=rows.length;
+      const prod=rows.filter(isProd);
+      const mkf=prod.filter(r=>(() => { const _c = Object.keys(r).find(_k => { const _v = String(r[_k]||''); return _v.includes('מקיף'); }); return _c ? String(r[_c]||'').includes('מקיף') : false; })()).length;
+      const tsg=prod.filter(r=>isTsgRow(r)).length;
+      return{p,t,pct:pct(p,t),mkf,tsg};
+    }
+    function totStats(withMagar, yr){
+      const rows=getRows(yr===26?D26:D25, withMagar);
+      const p=rows.filter(isProd).length, t=rows.length;
+      const prod=rows.filter(isProd);
+      const mkf=prod.filter(r=>(() => { const _c = Object.keys(r).find(_k => { const _v = String(r[_k]||''); return _v.includes('מקיף'); }); return _c ? String(r[_c]||'').includes('מקיף') : false; })()).length;
+      const tsg=prod.filter(r=>isTsgRow(r)).length;
+      return{p,t,pct:pct(p,t),mkf,tsg};
+    }
+    function diffCell(v, isP){
+      const cls=v>0?'color:#1B6B2F;font-weight:700':v<0?'color:#B91C1C;font-weight:700':'color:#64748B';
+      return`<td style="${cls}">${v>0?'+':''}${isP?fp(v):fn(v)}</td>`;
+    }
+    function covCells(s){
+      if(!withCoverage)return'';
+      const tot=s.mkf+s.tsg;
+      return`<td style="background:${YG}">${tot>0?fp(s.mkf/tot):'-'}</td><td style="background:${YG}">${tot>0?fp(s.tsg/tot):'-'}</td>`;
+    }
+
+    let rows='';
+    BRANCHES.forEach(br=>{
+      const s26=branchStats(br,26), s25=branchStats(br,25);
+      rows+=`<tr>
+        <td class="name">${br}</td>
+        <td style="background:${Y26}">${fn(s26.p)}</td><td style="background:${Y26}">${fn(s26.t)}</td><td style="background:${Y26}">${fp(s26.pct)}</td>
+        <td style="background:${Y25}">${fn(s25.p)}</td><td style="background:${Y25}">${fn(s25.t)}</td><td style="background:${Y25}">${fp(s25.pct)}</td>
+        ${diffCell(s26.p-s25.p,false)}${diffCell(s26.t-s25.t,false)}${diffCell(s26.pct-s25.pct,true)}
+        ${covCells(s26)}
+      </tr>`;
+    });
+    const nl26=totStats(false,26), nl25=totStats(false,25);
+    rows+=`<tr style="font-weight:700;background:#fffde7">
+      <td class="name">ללא אינטרנטיות</td>
+      <td style="background:${Y26}">${fn(nl26.p)}</td><td style="background:${Y26}">${fn(nl26.t)}</td><td style="background:${Y26}">${fp(nl26.pct)}</td>
+      <td style="background:${Y25}">${fn(nl25.p)}</td><td style="background:${Y25}">${fn(nl25.t)}</td><td style="background:${Y25}">${fp(nl25.pct)}</td>
+      ${diffCell(nl26.p-nl25.p,false)}${diffCell(nl26.t-nl25.t,false)}${diffCell(nl26.pct-nl25.pct,true)}
+      ${covCells(nl26)}
+    </tr>`;
+    const il26=totStats(true,26), il25=totStats(true,25);
+    rows+=`<tr style="font-weight:700;background:#fce4ec">
+      <td class="name">הצעות אינטרנטיות</td>
+      <td style="background:${Y26}">${fn(il26.p)}</td><td style="background:${Y26}">${fn(il26.t)}</td><td style="background:${Y26}">${fp(il26.pct)}</td>
+      <td style="background:${Y25}">${fn(il25.p)}</td><td style="background:${Y25}">${fn(il25.t)}</td><td style="background:${Y25}">${fp(il25.pct)}</td>
+      ${diffCell(il26.p-il25.p,false)}${diffCell(il26.t-il25.t,false)}${diffCell(il26.pct-il25.pct,true)}
+      ${covCells(il26)}
+    </tr>`;
+    const tp26=nl26.p+il26.p, tt26=nl26.t+il26.t, tp25=nl25.p+il25.p, tt25=nl25.t+il25.t;
+    const tpct26=pct(tp26,tt26), tpct25=pct(tp25,tt25);
+    const tmkf=nl26.mkf+il26.mkf, ttsg=nl26.tsg+il26.tsg, ttot=tmkf+ttsg;
+    rows+=`<tr class="total">
+      <td>סה"כ</td>
+      <td>${fn(tp26)}</td><td>${fn(tt26)}</td><td>${fp(tpct26)}</td>
+      <td>${fn(tp25)}</td><td>${fn(tt25)}</td><td>${fp(tpct25)}</td>
+      ${diffCell(tp26-tp25,false)}${diffCell(tt26-tt25,false)}${diffCell(tpct26-tpct25,true)}
+      ${withCoverage?`<td style="background:${YG}">${ttot>0?fp(tmkf/ttot):'-'}</td><td style="background:${YG}">${ttot>0?fp(ttsg/ttot):'-'}</td>`:''}
+    </tr>`;
+
+    const covHdr=withCoverage?`<th colspan="2" style="background:${THG};color:#fff">יחס כיסוי (הפקה)</th>`:'';
+    const covHdr2=withCoverage?`<th style="background:${YG}">% מקיף</th><th style="background:${YG}">% צד"ג</th>`:'';
+    return card(title,`<table><thead>
+      <tr>
+        <th rowspan="2" class="hd">סניפים</th>
+        <th colspan="3" style="background:${TH26};color:#fff">2026</th>
+        <th colspan="3" style="background:${TH25};color:#fff">2025</th>
+        <th colspan="3" style="background:${THD};color:#fff">הפרש 2025–2026</th>
+        ${covHdr}
+      </tr>
+      <tr>
+        <th style="background:${Y26}">הפקה</th><th style="background:${Y26}">הצעות</th><th style="background:${Y26}">%סגירה</th>
+        <th style="background:${Y25}">הפקה</th><th style="background:${Y25}">הצעות</th><th style="background:${Y25}">%סגירה</th>
+        <th style="background:${YD}">הפקה</th><th style="background:${YD}">הצעות</th><th style="background:${YD}">% סגירה</th>
+        ${covHdr2}
+      </tr>
+    </thead><tbody>${rows}</tbody></table>`);
+  }
+
+  // טבלת יחס מקיף/צד"ג לפי סניף עם השוואה לאשתקד
+  function covTable(){
+    const BRANCHES=['נהריה',"צ'ק-פוסט",'מוצקין','ק.אתא','נו"ש','כרמיאל','יקנעם','כלים','סוכנים'];
+    function brCov(dataset, br){
+      const prod=dataset.filter(r=>{
+        const ag=String(r['סוכן']||'');
+        return gb(ag)===br && CAR_DEPTS.some(d=>ag.includes(d)) && !ag.includes('מאגר') && isProd(r);
+      });
+      const{mkf,tsg}=mkfTsg(prod);
+      return{tot:prod.length,mkf,tsg};
+    }
+    function totCov(dataset){
+      const prod=dataset.filter(r=>{
+        const ag=String(r['סוכן']||'');
+        return CAR_DEPTS.some(d=>ag.includes(d)) && !ag.includes('מאגר') && isProd(r);
+      });
+      const{mkf,tsg}=mkfTsg(prod);
+      return{tot:prod.length,mkf,tsg};
+    }
+    function pctCell(v,tot,bg,color){
+      return`<td style="background:${bg};font-weight:700;color:${color};text-align:center">${tot>0?fp(v/tot):'-'}</td>`;
+    }
+    function diffCell(v){
+      const c=v>0.001?'color:#1B6B2F;font-weight:700':v<-0.001?'color:#B91C1C;font-weight:700':'color:#64748b';
+      return`<td style="${c};text-align:center">${v>0?'+':''}${fp(v)}</td>`;
+    }
+
+    let tot26={tot:0,mkf:0,tsg:0}, tot25={tot:0,mkf:0,tsg:0};
+    const rows=BRANCHES.map(br=>{
+      const s26=brCov(D26,br), s25=brCov(D25,br);
+      tot26.tot+=s26.tot; tot26.mkf+=s26.mkf; tot26.tsg+=s26.tsg;
+      tot25.tot+=s25.tot; tot25.mkf+=s25.mkf; tot25.tsg+=s25.tsg;
+      if(!s26.tot&&!s25.tot)return'';
+      const t26=s26.mkf+s26.tsg, t25=s25.mkf+s25.tsg;
+      const pm26=t26>0?s26.mkf/t26:0, pm25=t25>0?s25.mkf/t25:0;
+      const bar=`<div style="display:flex;border-radius:3px;overflow:hidden;height:14px;background:#f1f5f9">
+        <div style="width:${t26>0?Math.round(pm26*100):0}%;background:#2E7D32"></div>
+        <div style="flex:1;background:#B91C1C"></div>
+      </div>`;
+      return`<tr>
+        <td class="name">${br}</td>
+        ${pctCell(s26.mkf,t26,'#E8F5E9','#1B6B2F')}${pctCell(s26.tsg,t26,'#FFEBEE','#B91C1C')}
+        <td style="padding:4px 8px;min-width:80px">${bar}</td>
+        ${pctCell(s25.mkf,t25,'#fef9c3','#92400e')}${pctCell(s25.tsg,t25,'#fce7f3','#9d174d')}
+        ${diffCell(pm26-pm25)}
+      </tr>`;
+    }).filter(Boolean);
+
+    const T26=tot26.mkf+tot26.tsg, T25=tot25.mkf+tot25.tsg;
+    const pm26t=T26>0?tot26.mkf/T26:0, pm25t=T25>0?tot25.mkf/T25:0;
+    rows.push(`<tr class="total"><td>סה"כ</td>
+      ${pctCell(tot26.mkf,T26,'#E8F5E9','#1B6B2F')}${pctCell(tot26.tsg,T26,'#FFEBEE','#B91C1C')}
+      <td></td>
+      ${pctCell(tot25.mkf,T25,'#fef9c3','#92400e')}${pctCell(tot25.tsg,T25,'#fce7f3','#9d174d')}
+      ${diffCell(pm26t-pm25t)}
+    </tr>`);
+
+    return card('יחס מקיף / צד"ג לפי סניף – השוואה לאשתקד',`<table><thead>
+      <tr>
+        <th class="hd" rowspan="2">סניף</th>
+        <th colspan="3" style="background:#2E7D32;color:#fff">2026</th>
+        <th colspan="2" style="background:#92400e;color:#fff">2025</th>
+        <th rowspan="2" style="background:#0097A7;color:#fff">Δ% מקיף</th>
+      </tr><tr>
+        <th style="background:#E8F5E9;color:#1B6B2F">% מקיף</th>
+        <th style="background:#FFEBEE;color:#B91C1C">% צד"ג</th>
+        <th style="background:#dcfce7;color:#166534;min-width:80px">התפלגות</th>
+        <th style="background:#fef9c3;color:#92400e">% מקיף</th>
+        <th style="background:#fce7f3;color:#9d174d">% צד"ג</th>
+      </tr>
+    </thead><tbody>${rows.join('')}</tbody></table>`);
+  }
+
+  document.getElementById('sec-branches').innerHTML=
+    brTable(CAR_DEPTS,'רכב חדש לפי סניפים – השוואה לאותו תאריך אשתקד', true)+
+    (DPREV.length ? compTableBranch(['רכב חדש'],'השוואה לדוח סופי – רכב חדש') : '')+
+    covTable();
+}
+
+function buildDiraBranches(){
+  const DIRA_DEPTS=['דירה חידוש','דירה חדש'];
+  const BRANCHES=['נהריה',"צ'ק-פוסט",'מוצקין','ק.אתא','נו"ש','כרמיאל','יקנעם','כלים','סוכנים'];
+  const Y26='#FFF59D',Y25='#F8D7DA',YD='#E0F7FA';
+  const TH26='#F9A825',TH25='#C0392B',THD='#0097A7';
+
+  function brTable(depts,title){
+    function getRows(ds,wm){return ds.filter(r=>{const ag=String(r['סוכן']||'');return depts.some(d=>ag.includes(d))&&(wm?ag.includes('מאגר'):!ag.includes('מאגר'));});}
+    function brStat(br,yr){const ds=yr===26?D26:D25;const rows=ds.filter(r=>{const ag=String(r['סוכן']||'');return gb(ag)===br&&depts.some(d=>ag.includes(d))&&!ag.includes('מאגר');});return{p:rows.filter(isProd).length,t:rows.length,pct:pct(rows.filter(isProd).length,rows.length)};}
+    function totStat(wm,yr){const rows=getRows(yr===26?D26:D25,wm);return{p:rows.filter(isProd).length,t:rows.length,pct:pct(rows.filter(isProd).length,rows.length)};}
+    function diff(v,isP){const cls=v>0?'color:#1B6B2F;font-weight:700':v<0?'color:#B91C1C;font-weight:700':'color:#64748B';return`<td style="${cls}">${v>0?'+':''}${isP?fp(v):fn(v)}</td>`;}
+    let rows='';
+    BRANCHES.forEach(br=>{const s26=brStat(br,26),s25=brStat(br,25);rows+=`<tr><td class="name">${br}</td><td style="background:${Y26}">${fn(s26.p)}</td><td style="background:${Y26}">${fn(s26.t)}</td><td style="background:${Y26}">${fp(s26.pct)}</td><td style="background:${Y25}">${fn(s25.p)}</td><td style="background:${Y25}">${fn(s25.t)}</td><td style="background:${Y25}">${fp(s25.pct)}</td>${diff(s26.p-s25.p,false)}${diff(s26.t-s25.t,false)}${diff(s26.pct-s25.pct,true)}</tr>`;});
+    const nl26=totStat(false,26),nl25=totStat(false,25),il26=totStat(true,26),il25=totStat(true,25);
+    rows+=`<tr style="font-weight:700;background:#fffde7"><td class="name">ללא אינטרנטיות</td><td style="background:${Y26}">${fn(nl26.p)}</td><td style="background:${Y26}">${fn(nl26.t)}</td><td style="background:${Y26}">${fp(nl26.pct)}</td><td style="background:${Y25}">${fn(nl25.p)}</td><td style="background:${Y25}">${fn(nl25.t)}</td><td style="background:${Y25}">${fp(nl25.pct)}</td>${diff(nl26.p-nl25.p,false)}${diff(nl26.t-nl25.t,false)}${diff(nl26.pct-nl25.pct,true)}</tr>`;
+    rows+=`<tr style="font-weight:700;background:#fce4ec"><td class="name">הצעות אינטרנטיות</td><td style="background:${Y26}">${fn(il26.p)}</td><td style="background:${Y26}">${fn(il26.t)}</td><td style="background:${Y26}">${fp(il26.pct)}</td><td style="background:${Y25}">${fn(il25.p)}</td><td style="background:${Y25}">${fn(il25.t)}</td><td style="background:${Y25}">${fp(il25.pct)}</td>${diff(il26.p-il25.p,false)}${diff(il26.t-il25.t,false)}${diff(il26.pct-il25.pct,true)}</tr>`;
+    const tp26=nl26.p+il26.p,tt26=nl26.t+il26.t,tp25=nl25.p+il25.p,tt25=nl25.t+il25.t;
+    rows+=`<tr class="total"><td>סה"כ</td><td>${fn(tp26)}</td><td>${fn(tt26)}</td><td>${fp(pct(tp26,tt26))}</td><td>${fn(tp25)}</td><td>${fn(tt25)}</td><td>${fp(pct(tp25,tt25))}</td>${diff(tp26-tp25,false)}${diff(tt26-tt25,false)}${diff(pct(tp26,tt26)-pct(tp25,tt25),true)}</tr>`;
+    return card(title,`<table><thead><tr><th rowspan="2" class="hd">סניפים</th><th colspan="3" style="background:${TH26};color:#fff">2026</th><th colspan="3" style="background:${TH25};color:#fff">2025</th><th colspan="3" style="background:${THD};color:#fff">הפרש</th></tr><tr><th style="background:${Y26}">הפקה</th><th style="background:${Y26}">הצעות</th><th style="background:${Y26}">%סגירה</th><th style="background:${Y25}">הפקה</th><th style="background:${Y25}">הצעות</th><th style="background:${Y25}">%סגירה</th><th style="background:${YD}">הפקה</th><th style="background:${YD}">הצעות</th><th style="background:${YD}">%סגירה</th></tr></thead><tbody>${rows}</tbody></table>`);
+  }
+  document.getElementById('sec-branches-dira').innerHTML=
+    brTable(DIRA_DEPTS,'דירה לפי סניפים – השוואה לאותו תאריך אשתקד')+
+    (DPREV.length ? compTableBranch(['דירה חידוש','דירה חדש'],'השוואה לדוח סופי – דירה') : '');
+}
+function buildBackOffice(){
+  const prod26=D26.filter(isProd);
+  const hopak=prod26.filter(r=>extractProd(r[COL26]));
+  const pivot={};
+  hopak.forEach(r=>{
+    const prod=extractProd(r[COL26]); if(!prod)return;
+    const dept=getDept(r['סוכן']);
+    if(!pivot[prod])pivot[prod]={};
+    pivot[prod][dept]=(pivot[prod][dept]||0)+1;
+  });
+  const DEPTS=['רכב חידוש','דירה חידוש','רכב חדש','דירה חדש','החלפות','משכנתא','מוקד לידים','חובה','עסק','נסיעות','אחר'];
+  const sorted=Object.entries(pivot).map(([n,d])=>({n,d,tot:Object.values(d).reduce((s,v)=>s+v,0)})).sort((a,b)=>b.tot-a.tot);
+  document.getElementById('b-backoffice').textContent=sorted.length;
+  const MEDALS=['🥇','🥈','🥉'];
+  const RANKCLASS=['gold-row','silver-row','bronze-row'];
+  const deptHdrs=DEPTS.map(d=>`<th class="h26">${d}</th>`).join('');
+  let rows='',tots={};DEPTS.forEach(d=>tots[d]=0);let grandTot=0;
+  sorted.forEach(({n,d,tot},i)=>{
+    const cls=i<3?RANKCLASS[i]:'';const medal=i<3?MEDALS[i]+' ':'';
+    const cells=DEPTS.map(dept=>{const v=d[dept]||0;tots[dept]+=v;return v>0?`<td class="d26">${v}</td>`:`<td class="neu">-</td>`;}).join('');
+    rows+=`<tr class="${cls}"><td class="name">${medal}${n}</td>${cells}<td class="tot">${tot}</td></tr>`;
+    grandTot+=tot;
+  });
+  const totCells=DEPTS.map(d=>`<td>${tots[d]||0}</td>`).join('');
+  rows+=`<tr class="total"><td>סה"כ</td>${totCells}<td>${grandTot}</td></tr>`;
+  document.getElementById('sec-backoffice').innerHTML=
+    `<div class="stats-bar">
+      <div class="stat s-blue"><div class="stat-lbl">מפיקות פעילות</div><div class="stat-val">${sorted.length}</div></div>
+      <div class="stat s-gold"><div class="stat-lbl">סה"כ הופקו</div><div class="stat-val">${fn(grandTot)}</div></div>
+      <div class="stat s-green"><div class="stat-lbl">ללא שיוך</div><div class="stat-val">${prod26.length-hopak.length}</div></div>
+    </div>`+
+    card('בק אופיס – מפיקות לפי מחלקה',
+      `<table><thead><tr><th class="hd">שם מפיק/ה</th>${deptHdrs}<th class="hd">סה"כ</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
+
+function buildPremAvg(){
+  const premCol=getPremCol(D26);
+  const riderCol=getRiderCol(D26);
+  if(!premCol&&!riderCol){
+    document.getElementById('sec-premavg').innerHTML=
+      `<div class="empty"><div class="ico">ℹ️</div><p>לא נמצאו עמודות פרמיה בנתונים</p></div>`;
+    return;
+  }
+
+  // בניית טבלה לקבוצת שורות מאוחדת
+  function premTable(rowsArr, label){
+    // rowsArr = מערך של {rows, dept} כדי לאפשר איחוד מחלקות
+    const allRows26=[].concat(...rowsArr.map(x=>x.rows));
+    const agents=[...new Set(allRows26.filter(isProd).map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+    if(!agents.length)return'';
+
+    let totPS=0,totPC=0,totRS=0,totRC=0,totHopak=0;
+    const trows=agents.filter(n=>{
+      // מסנן סוכנים שאין להם ריידר כלל
+      if(!riderCol)return true;
+      const prod=allRows26.filter(r=>gn(r['סוכן'])===n&&isProd(r));
+      return prod.some(r=>parseFloat(r[riderCol])>0);
+    }).map(n=>{
+      const prod=allRows26.filter(r=>gn(r['סוכן'])===n&&isProd(r));
+      totHopak+=prod.length;
+      let avgPrem=null,avgRider=null;
+      if(premCol){const v=prod.map(r=>parseFloat(r[premCol])||0).filter(x=>x>0);if(v.length){avgPrem=v.reduce((a,b)=>a+b,0)/v.length;totPS+=avgPrem;totPC++;}}
+      if(riderCol){const v=prod.map(r=>parseFloat(r[riderCol])||0).filter(x=>x>0);if(v.length){avgRider=v.reduce((a,b)=>a+b,0)/v.length;totRS+=avgRider;totRC++;}}
+      return`<tr>
+        <td class="name">${n}</td>
+        <td class="d26">${prod.length}</td>
+        ${premCol?`<td class="prem">${avgPrem!=null?Math.round(avgPrem).toLocaleString('he-IL')+' ₪':'-'}</td>`:''}
+        ${riderCol?`<td class="prem">${avgRider!=null?Math.round(avgRider).toLocaleString('he-IL')+' ₪':'-'}</td>`:''}
+      </tr>`;
+    });
+    trows.push(`<tr class="total">
+      <td>ממוצע</td><td>${totHopak}</td>
+      ${premCol?`<td class="prem">${totPC?Math.round(totPS/totPC).toLocaleString('he-IL')+' ₪':'-'}</td>`:''}
+      ${riderCol?`<td class="prem">${totRC?Math.round(totRS/totRC).toLocaleString('he-IL')+' ₪':'-'}</td>`:''}
+    </tr>`);
+
+    return card(label,`<table><thead><tr>
+      <th class="hd">משווק</th>
+      <th class="h26">הפקות</th>
+      ${premCol?`<th style="background:#92400e;color:#fff">פרמיה ממוצעת</th>`:''}
+      ${riderCol?`<th style="background:#5a2d82;color:#fff">פרמיית ריידר ממוצעת</th>`:''}
+    </tr></thead><tbody>${trows.join('')}</tbody></table>`);
+  }
+
+  const CAR_ROWS=[
+    {rows:filt26('רכב חידוש')},
+    {rows:filt26('רכב חדש',{exclMishni:['כפל']})},
+    {rows:filt26('החלפות',{exclMishni:['כפל','נשאר ברוזן במסלול הקיים','לא רכש את הרכב','כבר מבוטח אצלנו'],exclStatus:['כיסוי זמני']})},
+  ];
+  const DIRA_ROWS=[
+    {rows:filt26('דירה חידוש')},
+    {rows:filt26('דירה חדש',{exclMishni:['כפל'],exclStatus:['עדכון סקר']})},
+  ];
+  const OTHER_ROWS=[
+    {rows:D26.filter(r=>String(r['סוכן']||'').includes('משכנתא'))},
+    {rows:D26.filter(r=>String(r['סוכן']||'').includes('מוקד לידים חיים'))},
+  ];
+
+  // טבלה מיוחדת למשכנתא+לידים: פרמיה כללית vs פרמיה בהפקה בלבד
+  function premTableSplit(rowsArr, label){
+    const allRows=[].concat(...rowsArr.map(x=>x.rows));
+    const agents=[...new Set(allRows.filter(isProd).map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+    if(!agents.length)return'';
+
+    let tPS=0,tPC=0,tRS=0,tRC=0,tHPS=0,tHPC=0,tHRS=0,tHRC=0,totAll=0,totHopak=0;
+    const trows=agents.map(n=>{
+      const prod=allRows.filter(r=>gn(r['סוכן'])===n&&isProd(r));
+      const hopak=prod.filter(isHopak26);
+      totAll+=prod.length; totHopak+=hopak.length;
+      let pAll=null,pHop=null,rAll=null,rHop=null;
+      if(premCol){
+        const va=prod.map(r=>parseFloat(r[premCol])||0).filter(x=>x>0);
+        if(va.length){pAll=va.reduce((a,b)=>a+b,0)/va.length;tPS+=pAll;tPC++;}
+        const vh=hopak.map(r=>parseFloat(r[premCol])||0).filter(x=>x>0);
+        if(vh.length){pHop=vh.reduce((a,b)=>a+b,0)/vh.length;tHPS+=pHop;tHPC++;}
+      }
+      if(riderCol){
+        const va=prod.map(r=>parseFloat(r[riderCol])||0).filter(x=>x>0);
+        if(va.length){rAll=va.reduce((a,b)=>a+b,0)/va.length;tRS+=rAll;tRC++;}
+        const vh=hopak.map(r=>parseFloat(r[riderCol])||0).filter(x=>x>0);
+        if(vh.length){rHop=vh.reduce((a,b)=>a+b,0)/vh.length;tHRS+=rHop;tHRC++;}
+      }
+      const fmt=v=>v!=null?Math.round(v).toLocaleString('he-IL')+' ₪':'-';
+      return`<tr>
+        <td class="name">${n}</td>
+        <td class="d26">${prod.length}</td>
+        <td class="d26">${hopak.length}</td>
+        ${premCol?`<td class="prem">${fmt(pAll)}</td><td class="prem" style="background:#FFF0D4">${fmt(pHop)}</td>`:''}
+        ${riderCol?`<td class="prem" style="background:#F0E8FF">${fmt(rAll)}</td><td class="prem" style="background:#E8D8FF">${fmt(rHop)}</td>`:''}
+      </tr>`;
+    });
+    const fmt=v=>v!=null?Math.round(v).toLocaleString('he-IL')+' ₪':'-';
+    trows.push(`<tr class="total">
+      <td>ממוצע</td><td>${totAll}</td><td>${totHopak}</td>
+      ${premCol?`<td class="prem">${tPC?fmt(tPS/tPC):'-'}</td><td class="prem" style="background:#FFF0D4">${tHPC?fmt(tHPS/tHPC):'-'}</td>`:''}
+      ${riderCol?`<td class="prem" style="background:#F0E8FF">${tRC?fmt(tRS/tRC):'-'}</td><td class="prem" style="background:#E8D8FF">${tHRC?fmt(tHRS/tHRC):'-'}</td>`:''}
+    </tr>`);
+
+    const premHdrs=premCol?`
+      <th colspan="2" style="background:#92400e;color:#fff">פרמיה ממוצעת</th>`:'';
+    const riderHdrs=riderCol?`
+      <th colspan="2" style="background:#5a2d82;color:#fff">ריידר ממוצע</th>`:'';
+    const premSub=premCol?`
+      <th style="background:#c05a1f;color:#fff;font-size:10px">כללית</th>
+      <th style="background:#FFF0D4;color:#7B4F00;font-size:10px">הופק ע"י בלבד</th>`:'';
+    const riderSub=riderCol?`
+      <th style="background:#7a42b0;color:#fff;font-size:10px">כללית</th>
+      <th style="background:#E8D8FF;color:#4a1a7a;font-size:10px">הופק ע"י בלבד</th>`:'';
+
+    return card(label,`<table><thead>
+      <tr>
+        <th rowspan="2" class="hd">משווק</th>
+        <th rowspan="2" class="h26">הפקות</th>
+        <th rowspan="2" class="h26">הופק ע"י</th>
+        ${premHdrs}${riderHdrs}
+      </tr>
+      <tr>${premSub}${riderSub}</tr>
+    </thead><tbody>${trows.join('')}</tbody></table>`);
+  }
+
+  function sectionHeader(icon,title,color){
+    return`<div style="margin:24px 0 10px;padding:10px 16px;background:${color};border-radius:8px;color:#fff;font-weight:800;font-size:15px">${icon} ${title}</div>`;
+  }
+
+  document.getElementById('sec-premavg').innerHTML=
+    `<div class="stats-bar">
+      <div class="stat s-gold"><div class="stat-lbl">💰 עמודת פרמיה</div><div class="stat-val" style="font-size:13px">${premCol||'לא נמצא'}</div></div>
+      <div class="stat s-blue"><div class="stat-lbl">💜 עמודת ריידר</div><div class="stat-val" style="font-size:13px">${riderCol||'לא נמצא'}</div></div>
+    </div>`+
+    sectionHeader('🚗','סוכני רכב','#1E4D8C')+
+    premTable(CAR_ROWS,'רכב – חידוש, חדש והחלפות')+
+    sectionHeader('🏠','סוכני דירה','#1B6B2F')+
+    premTable(DIRA_ROWS,'דירה – חידוש וחדש')+
+    sectionHeader('🏦','משכנתאות ומוקד לידים','#7B3F00')+
+    premBasicCard([].concat(...OTHER_ROWS.map(x=>x.rows)),'משכנתאות + מוקד לידים חיים');
+}
+
+// ── Drag & drop ───────────────────────────────────────────────────────────
+const dz=document.getElementById('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('drag');
+  [...e.dataTransfer.files].forEach(f=>{
+    const yr=f.name.includes('2025')||f.name.includes('25')?25:26;
+    const inp=document.getElementById('f'+yr);
+    const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;loadFile(inp,yr);
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// EXCEL EXPORT – ExcelJS with full formatting
+// ══════════════════════════════════════════════════════════════════════════════
+async function saveSnapshot(){
+  const btn=document.getElementById('btn-save');
+  btn.textContent='⏳ מפרסם...';btn.disabled=true;
+  try{
+    let html=document.documentElement.outerHTML;
+    html=html.replace(/<script>\s*\/\/ נתונים מוטמעים[\s\S]*?<\/script>/g,'');
+    const today=new Date().toLocaleDateString('he-IL').replace(/\//g,'-');
+    const dataScript=`<script>
+(function(){
+  const _D26=${JSON.stringify(D26)};
+  const _D25=${JSON.stringify(D25)};
+  const _DPREV=${JSON.stringify(DPREV)};
+  window.addEventListener('DOMContentLoaded',function(){
+    D26=_D26;D25=_D25;DPREV=_DPREV;
+    const up=document.getElementById('upload-area');if(up)up.style.display='none';
+    const c26=document.getElementById('chip26');if(c26)c26.textContent='נתוני 2026 מוטמעים';
+    const c25=document.getElementById('chip25');if(c25)c25.textContent='נתוני 2025 מוטמעים';
+    const cp=document.getElementById('chipprev');if(cp&&DPREV.length)cp.textContent='דוח סופי מוטמע';
+    document.getElementById('btn-excel').style.display='block';
+    document.getElementById('btn-save').style.display='none';
+    document.getElementById('topbar-status').textContent='2026: '+D26.length+' | 2025: '+D25.length;
+    _covCol=null;
+    try{buildAll();goto('rv-chid');}catch(e){console.error(e);}
+  });
+})();
+<\/script>`;
+    html=html.replace('</body>',dataScript+'\n</body>');
+
+    let token=localStorage.getItem('gh_token');
+    if(!token){
+      token=prompt('הכניסי GitHub Personal Access Token:\n\nאיך יוצרים:\n1. כנסי ל: github.com/settings/tokens\n2. Generate new token (classic)\n3. סמני ✅ gist בלבד\n4. Generate token → Copy');
+      if(!token){btn.textContent='📤 פרסם לשיתוף';btn.disabled=false;return;}
+      localStorage.setItem('gh_token',token);
+    }
+
+    // Gist API – רק צריך scope: gist
+    const gistId=localStorage.getItem('gh_gist_id');
+    let res2,shareUrl;
+    if(gistId){
+      res2=await fetch(`https://api.github.com/gists/${gistId}`,{
+        method:'PATCH',
+        headers:{Authorization:`token ${token}`,Accept:'application/vnd.github.v3+json','Content-Type':'application/json'},
+        body:JSON.stringify({files:{'share.html':{content:html}}})
+      });
+    } else {
+      res2=await fetch('https://api.github.com/gists',{
+        method:'POST',
+        headers:{Authorization:`token ${token}`,Accept:'application/vnd.github.v3+json','Content-Type':'application/json'},
+        body:JSON.stringify({description:'דשבורד רוזן ביטוח',public:false,files:{'share.html':{content:html}}})
+      });
+    }
+    if(!res2.ok){
+      const err=await res2.json();
+      localStorage.removeItem('gh_token');localStorage.removeItem('gh_gist_id');
+      throw new Error((err.message||'שגיאה '+res2.status)+' — ודאי שסימנת ✅ gist ביצירת ה-token');
+    }
+    const gd=await res2.json();
+    localStorage.setItem('gh_gist_id',gd.id);
+    shareUrl=`https://htmlpreview.github.io/?https://gist.githubusercontent.com/Helifridman/${gd.id}/raw/share.html`;
+    const overlay=document.createElement('div');
+    overlay.style='position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center';
+    overlay.innerHTML=`<div style="background:#fff;border-radius:16px;padding:28px 32px;text-align:center;direction:rtl;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+      <div style="font-size:40px;margin-bottom:8px">🎉</div>
+      <div style="font-size:18px;font-weight:800;color:#1e293b;margin-bottom:6px">הדשבורד פורסם!</div>
+      <div style="font-size:13px;color:#64748b;margin-bottom:16px">שלחי את הלינק הזה לבוס:</div>
+      <div id="shareUrlBox" style="background:#f1f5f9;border-radius:8px;padding:12px;font-size:12px;color:#1e4d8c;word-break:break-all;margin-bottom:16px;direction:ltr">${shareUrl}</div>
+      <button onclick="navigator.clipboard.writeText('${shareUrl}').then(()=>this.textContent='✅ הועתק!')"
+        style="background:#1e4d8c;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-left:8px">📋 העתק לינק</button>
+      <button onclick="this.closest('.pub-overlay').remove()"
+        style="background:#e2e8f0;color:#475569;border:none;padding:10px 20px;border-radius:8px;font-size:14px;cursor:pointer">סגור</button>
+    </div>`;
+    overlay.className='pub-overlay';
+    document.body.appendChild(overlay);
+    btn.textContent='📤 פרסם לשיתוף';btn.disabled=false;
+  }catch(e){
+    console.error(e);
+    alert('שגיאה: '+e.message);
+    btn.textContent='📤 פרסם לשיתוף';btn.disabled=false;
+  }
+}
+
+
+
+async function exportExcel(){
+  const btn=document.getElementById('btn-excel');
+  btn.textContent='⏳ בונה Excel...';btn.disabled=true;
+
+  const wb=new ExcelJS.Workbook();
+  wb.creator='רוזן ענק הביטוח';
+  wb.created=new Date();
+
+  // Colors
+  const C={
+    dark:'1A3A5C',blue:'2E75B6',lblue:'BDD7EE',pale:'DEEAF1',
+    gray:'595959',bg25:'F5F5F5',tot:'D6E4F0',row:'FAFAFA',
+    gnf:'C6EFCE',gnc:'276221',rdf:'FFCCCC',rdc:'C00000',
+    lgray:'F9F9F9',green:'006400',gold:'C9960A',prem:'FFF9C4',
+  };
+  const thin={style:'thin',color:{argb:'FFCCCCCC'}};
+  const bord={top:thin,bottom:thin,left:thin,right:thin};
+
+  function sc(cell,{bold=false,sz=10,color='000000',bg=null,ha='center',wrap=false,fmt=null,italic=false}={}){
+    cell.font={name:'Arial',bold,size:sz,color:{argb:'FF'+color},italic};
+    if(bg)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+bg}};
+    cell.alignment={horizontal:ha,vertical:'middle',wrapText:wrap,readingOrder:'rightToLeft'};
+    cell.border=bord;
+    if(fmt)cell.numFmt=fmt;
+  }
+
+  function newSheet(name){
+    const ws=wb.addWorksheet(name,{views:[{rightToLeft:true,showGridLines:false}]});
+    return ws;
+  }
+
+  function mergeTitle(ws,row,c1,c2,text,bg,sz=13){
+    ws.mergeCells(row,c1,row,c2);
+    const cell=ws.getRow(row).getCell(c1);
+    cell.value=text;
+    sc(cell,{bold:true,sz,color:'FFFFFF',bg,ha:'center'});
+    ws.getRow(row).height=22;
+  }
+
+  function writeHdrs(ws,r){
+    const hdrs=[['',C.dark],['2026',C.blue],['',C.blue],['',C.blue],['2025',C.gray],['',C.gray],['',C.gray],['שינוי',C.blue],['',C.blue]];
+    hdrs.forEach(([v,bg],i)=>{const c=ws.getRow(r).getCell(i+1);c.value=v;sc(c,{bold:true,sz:9,color:'FFFFFF',bg});});
+    ws.mergeCells(r,2,r,4);ws.mergeCells(r,5,r,7);ws.mergeCells(r,8,r,9);
+    r++;
+    const h2=['שם','הפקה','סה"כ','% סגירה','הפקה','סה"כ','% סגירה','שינוי %','שינוי סה"כ'];
+    const b2=[C.dark,C.blue,C.blue,C.blue,C.gray,C.gray,C.gray,C.blue,C.blue];
+    h2.forEach((v,i)=>{const c=ws.getRow(r).getCell(i+1);c.value=v;sc(c,{bold:true,sz:9,color:'FFFFFF',bg:b2[i]});});
+    return r+1;
+  }
+
+  function writeDataRow(ws,r,{n,p26,t26,p25,t25,isTotal=false,carMkf=null}){
+    const pct26=t26>0?p26/t26:0,pct25=t25>0?p25/t25:0;
+    const dp=pct26-pct25,dt=t26-t25;
+    const rowBg=isTotal?C.tot:C.row;
+    const bg26=isTotal?C.tot:C.pale;
+    const bg25=isTotal?C.tot:C.bg25;
+    const sz=isTotal?11:10;
+    const row=ws.getRow(r);
+    row.getCell(1).value=n; sc(row.getCell(1),{bold:true,sz,bg:rowBg,ha:isTotal?'center':'right'});
+    [[p26,'0',bg26],[t26,'0',bg26],[pct26,'0.0%',bg26]].forEach(([v,fmt,bg],i)=>{
+      const c=row.getCell(i+2);c.value=v;sc(c,{bold:isTotal,sz,bg,fmt});});
+    [[p25,'0',bg25],[t25,'0',bg25],[pct25,'0.0%',bg25]].forEach(([v,fmt,bg],i)=>{
+      const c=row.getCell(i+5);c.value=v;sc(c,{bold:isTotal,sz:isTotal?sz:9,color:isTotal?'000000':'555555',bg,fmt});});
+    [[dp,'0.0%'],[dt,'0']].forEach(([v,fmt],i)=>{
+      const pos=i===0?v>0.001:v>0,neg=i===0?v<-0.001:v<0;
+      const bgd=pos?C.gnf:neg?C.rdf:C.lgray,cld=pos?C.gnc:neg?C.rdc:'999999';
+      const c=row.getCell(i+8);c.value=v;sc(c,{bold:true,sz,color:cld,bg:bgd,fmt});});
+    if(carMkf){
+      const{mkf,tsg}=carMkf,tot=mkf+tsg;
+      [[mkf,'0'],[tsg,'0'],[tot>0?mkf/tot:null,'0.0%'],[tot>0?tsg/tot:null,'0.0%']].forEach(([v,fmt],i)=>{
+        const c=row.getCell(10+i);c.value=v;sc(c,{sz:isTotal?sz:9,bg:isTotal?C.tot:'EEF5EE',fmt});});
+    }
+    if(isTotal)row.height=20;
+  }
+
+  function writeSection(ws,title,f26,f25,startR,{withCar=false,titleBg=C.dark}={}){
+    const N=withCar?13:9;
+    mergeTitle(ws,startR,1,N,title,titleBg);
+    let r=startR+1;
+    r=writeHdrs(ws,r);
+    if(withCar){
+      ['מקיף','צד"ג','% מקיף','% צד"ג'].forEach((h,i)=>{const c=ws.getRow(r-1).getCell(10+i);c.value=h;sc(c,{bold:true,sz:9,color:'FFFFFF',bg:C.green});});
+    }
+    const agents=agStats(f26,f25);
+    let totP26=0,totT26=0,totP25=0,totT25=0,totMkf=0,totTsg=0;
+    alphaSort(agents).forEach(ag=>{
+      const carMkf=withCar?mkfTsg(f26.filter(row=>gn(row['סוכן'])===ag.n)):null;
+      writeDataRow(ws,r,{...ag,carMkf});
+      totP26+=ag.p26;totT26+=ag.t26;totP25+=ag.p25;totT25+=ag.t25;
+      if(carMkf){totMkf+=carMkf.mkf;totTsg+=carMkf.tsg;}
+      r++;
+    });
+    writeDataRow(ws,r,{n:'סה"כ מצטבר',p26:totP26,t26:totT26,p25:totP25,t25:totT25,isTotal:true,
+      carMkf:withCar?{mkf:totMkf,tsg:totTsg}:null});
+    r+=2;
+    // Branch sub-section
+    mergeTitle(ws,r,1,9,`לפי סניפים – ${title}`,C.blue,11);r++;
+    r=writeHdrs(ws,r);
+    const brs=brStats(f26,f25);
+    let bP26=0,bT26=0,bP25=0,bT25=0;
+    alphaSort(brs).forEach(ag=>{writeDataRow(ws,r,ag);bP26+=ag.p26;bT26+=ag.t26;bP25+=ag.p25;bT25+=ag.t25;r++;});
+    writeDataRow(ws,r,{n:'סה"כ',p26:bP26,t26:bT26,p25:bP25,t25:bT25,isTotal:true});
+    r+=2;
+    // Column widths
+    ws.getColumn(1).width=18;
+    for(let i=2;i<=N;i++)ws.getColumn(i).width=i<=4?9:i<=7?9:10;
+    return r;
+  }
+
+  // ── Build all sheets ──────────────────────────────────────────────────
+  // 1. חידושי רכב
+  let ws=newSheet('חידושי רכב');
+  writeSection(ws,'מחלקת חידושי רכב',filt26('רכב חידוש'),filt25('רכב חידוש'),1,{titleBg:'1F3864'});
+
+  // 2. חידושי דירה
+  ws=newSheet('חידושי דירה');
+  writeSection(ws,'מחלקת חידושי דירה',filt26('דירה חידוש'),filt25('דירה חידוש'),1,{titleBg:'1F4E79'});
+
+  // 3. מוקד לידים
+  ws=newSheet('מוקד לידים חיים');
+  const mokd26=D26.filter(r=>String(r['סוכן']||'').includes('מוקד לידים חיים'));
+  const mokd25=D25.filter(r=>String(r['סוכן']||'').includes('מוקד לידים חיים'));
+  const mp26=mokd26.filter(isProd).length,mt26=mokd26.length;
+  const mp25=mokd25.filter(isProd).length,mt25=mokd25.length;
+  const mhopak=mokd26.filter(r=>isProd(r)&&isHopak26(r)).length;
+  const mnoHopak=mokd26.filter(r=>isProd(r)&&!isHopak26(r)).length;
+  mergeTitle(ws,1,1,8,'מוקד לידים חיים – חנית','274E13');
+  ['מדד','הפקה 2026','% מסה"כ','2025','שינוי'].forEach((h,i)=>{
+    const c=ws.getRow(2).getCell(i+1);c.value=h;sc(c,{bold:true,sz:10,color:'FFFFFF',bg:[C.dark,C.blue,C.blue,C.gray,C.blue][i]});});
+  [['הופק ע"י',mhopak,mp26>0?mhopak/mp26:0,'-','-',C.pale],
+   ['מכירה ישירה',mnoHopak,mp26>0?mnoHopak/mp26:0,'-','-',C.prem],
+   ['סה"כ הפקה',mp26,1,mp25,mp26-mp25,C.tot]
+  ].forEach(([lbl,v26,pv,v25,chg,bg],i)=>{
+    const row=ws.getRow(3+i);
+    row.getCell(1).value=lbl;sc(row.getCell(1),{bold:true,bg,ha:'right',sz:10});
+    row.getCell(2).value=v26;sc(row.getCell(2),{bg,sz:11,bold:true,fmt:'0'});
+    row.getCell(3).value=pv;sc(row.getCell(3),{bg,fmt:'0.0%'});
+    row.getCell(4).value=v25!=='-'?v25:null;sc(row.getCell(4),{bg:C.bg25,sz:9,color:'555555'});
+    if(typeof chg==='number'){
+      const pos=chg>0,neg=chg<0;
+      row.getCell(5).value=chg;sc(row.getCell(5),{bold:true,bg:pos?C.gnf:neg?C.rdf:C.lgray,color:pos?C.gnc:neg?C.rdc:'999999',fmt:'0'});
+    }
+  });
+  ws.getColumn(1).width=28;for(let i=2;i<=5;i++)ws.getColumn(i).width=14;
+
+  // 4. משכנתאות
+  ws=newSheet('משכנתאות');
+  const mort26=D26.filter(r=>String(r['סוכן']||'').includes('משכנתא'));
+  const mort25=D25.filter(r=>String(r['סוכן']||'').includes('משכנתא'));
+  mergeTitle(ws,1,1,8,'מחלקת משכנתאות','7F6000');
+  ['סוכן','הפקה','הופק ע"י','מכירה ישירה','שיחלוף','סה"כ 25','הפקה 25','% 25'].forEach((h,i)=>{
+    const c=ws.getRow(2).getCell(i+1);c.value=h;sc(c,{bold:true,sz:9,color:'FFFFFF',bg:[C.dark,C.blue,C.pale,C.prem,C.gray,C.gray,C.gray,C.gray][i]});});
+  const mnames=[...new Set(mort26.filter(isProd).map(r=>gn(r['סוכן'])))].sort();
+  let totH=0,totNH=0,totSh=0,mr=3;
+  mnames.forEach(n=>{
+    const rr=mort26.filter(r=>isProd(r)&&gn(r['סוכן'])===n);
+    const r25=mort25.filter(r=>gn(r['סוכן'])===n);
+    const h=rr.filter(isHopak26).length,nh=rr.filter(r=>!isHopak26(r)).length,sh=rr.filter(isShichluf).length;
+    const p25=r25.filter(isProd).length,t25=r25.length;
+    totH+=h;totNH+=nh;totSh+=sh;
+    const row=ws.getRow(mr);
+    [n,h+nh,h,nh,sh,t25,p25,t25>0?p25/t25:0].forEach((v,i)=>{
+      row.getCell(i+1).value=v;sc(row.getCell(i+1),{bg:C.row,sz:10,ha:i===0?'right':'center',fmt:i===7?'0.0%':'0'});});
+    mr++;
+  });
+  const totRow=ws.getRow(mr);
+  ['סה"כ',totH+totNH,totH,totNH,totSh,'','',''].forEach((v,i)=>{totRow.getCell(i+1).value=v;sc(totRow.getCell(i+1),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',fmt:i===0?'@':'0'});});
+  mr+=2;
+  writeSection(ws,'כמויות',mort26,mort25,mr,{titleBg:'7F6000'});
+  ws.getColumn(1).width=16;for(let i=2;i<=8;i++)ws.getColumn(i).width=13;
+
+  // 5. רכב חדש
+  ws=newSheet('רכב חדש');
+  const rvc26=filt26('רכב חדש',{exclMishni:['כפל']});
+  const rvc25=filt25('רכב חדש',{exclMishni:['כפל']});
+  const nr=writeSection(ws,'מחלקת רכב חדש',rvc26,rvc25,1,{withCar:true,titleBg:'1F3864'});
+  // mkf/tsg summary
+  mergeTitle(ws,nr,1,9,'יחס מקיף/צד"ג לפי משווק','1F3864',12);
+  ['משווק','הפקה','מקיף כלל','צד"ג כלל','% מקיף כלל','% צד"ג כלל','מקיף הפקה','צד"ג הפקה','% מקיף הפקה'].forEach((h,i)=>{
+    ws.getRow(nr+1).getCell(i+1).value=h;
+    sc(ws.getRow(nr+1).getCell(i+1),{bold:true,sz:9,color:'FFFFFF',bg:[C.dark,C.blue,C.green,C.green,C.green,C.green,C.blue,C.blue,C.blue][i],wrap:true});});
+  ws.getRow(nr+1).height=28;
+  const rvcAgents=[...new Set(rvc26.filter(isProd).map(r=>gn(r['סוכן'])))].sort();
+  let tmkf=0,ttsg=0,tmkfp=0,ttsgp=0,tprod=0,rr=nr+2;
+  rvcAgents.forEach(n=>{
+    const all=rvc26.filter(r=>gn(r['סוכן'])===n),prod=all.filter(isProd);
+    const{mkf:ma,tsg:ta}=mkfTsg(all),{mkf:mp,tsg:tp}=mkfTsg(prod);
+    tmkf+=ma;ttsg+=ta;tmkfp+=mp;ttsgp+=tp;tprod+=prod.length;
+    const row=ws.getRow(rr);
+    const ta2=ma+ta,tp2=mp+tp;
+    [n,prod.length,ma,ta,ta2>0?ma/ta2:null,ta2>0?ta/ta2:null,mp,tp,tp2>0?mp/tp2:null].forEach((v,i)=>{
+      row.getCell(i+1).value=v;sc(row.getCell(i+1),{bg:i<2?C.row:i<6?'EEF5EE':C.pale,sz:10,ha:i===0?'right':'center',fmt:[null,null,'0','0','0.0%','0.0%','0','0','0.0%'][i]||'0'});});
+    rr++;
+  });
+  const tr=ws.getRow(rr);
+  const tt2=tmkf+ttsg,tp2=tmkfp+ttsgp;
+  ['סה"כ',tprod,tmkf,ttsg,tt2>0?tmkf/tt2:null,tt2>0?ttsg/tt2:null,tmkfp,ttsgp,tp2>0?tmkfp/tp2:null].forEach((v,i)=>{
+    tr.getCell(i+1).value=v;sc(tr.getCell(i+1),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',fmt:[null,null,'0','0','0.0%','0.0%','0','0','0.0%'][i]||'0'});});
+  ws.getColumn(1).width=18;for(let i=2;i<=12;i++)ws.getColumn(i).width=i===1?18:9;
+
+  // 6. דירה חדש
+  ws=newSheet('דירה חדש');
+  writeSection(ws,'מחלקת דירה חדש',filt26('דירה חדש',{exclMishni:['כפל'],exclStatus:['עדכון סקר']}),
+    filt25('דירה חדש',{exclMishni:['כפל'],exclStatus:['עדכון סקר']}),1,{titleBg:'1F4E79'});
+
+  // 7. החלפות
+  ws=newSheet('שינויים והחלפות');
+  const EXCL=['כפל','נשאר ברוזן במסלול הקיים','לא רכש את הרכב','כבר מבוטח אצלנו'];
+  writeSection(ws,'מחלקת שינויים והחלפות',
+    filt26('החלפות',{exclMishni:EXCL,exclStatus:['כיסוי זמני']}),
+    filt25('החלפות',{exclMishni:EXCL,exclStatus:['כיסוי זמני']}),1,{withCar:true,titleBg:'833C00'});
+
+  // 8. חובה + כיסוי זמני
+  ws=newSheet('חובה וכיסוי זמני');
+  let cr=writeSection(ws,'חובה בלבד',filt26('חובה'),filt25('חובה'),1,{titleBg:'3F3F76'});
+  const kis26a=D26.filter(r=>r['סטטוס']==='כיסוי זמני'),kis25a=D25.filter(r=>r['סטטוס']==='כיסוי זמני');
+  if(kis26a.length||kis25a.length)writeSection(ws,'כיסוי זמני',kis26a,kis25a,cr,{titleBg:'4B5320'});
+
+  // 9. חו"ל
+  ws=newSheet('חו"ל');
+  writeSection(ws,'ביטוח חו"ל',
+    D26.filter(r=>String(r['סוכן']||'').match(/לחו|נסיעות/)),
+    D25.filter(r=>String(r['סוכן']||'').match(/לחו|נסיעות/)),1,{titleBg:'3B1F8A'});
+
+  // 10. עסקים
+  ws=newSheet('עסקים');
+  writeSection(ws,'מחלקת עסקים',
+    D26.filter(r=>String(r['סוכן']||'').includes('עסק')),
+    D25.filter(r=>String(r['סוכן']||'').includes('עסק')),1,{titleBg:'7B3F00'});
+
+  // 11. בק אופיס
+  ws=newSheet('בק אופיס – מפיקות');
+  const prod26a=D26.filter(isProd);
+  const hopaka=prod26a.filter(r=>extractProd(r[COL26]));
+  const pivota={};
+  hopaka.forEach(r=>{const p=extractProd(r[COL26]);if(!p)return;const d=getDept(r['סוכן']);if(!pivota[p])pivota[p]={};pivota[p][d]=(pivota[p][d]||0)+1;});
+  const DEPTS2=['רכב חידוש','דירה חידוש','רכב חדש','דירה חדש','החלפות','משכנתא','מוקד לידים','חובה','עסק','נסיעות','אחר'];
+  const sortedP=Object.entries(pivota).map(([n,d])=>({n,d,tot:Object.values(d).reduce((s,v)=>s+v,0)})).sort((a,b)=>b.tot-a.tot);
+  mergeTitle(ws,1,1,DEPTS2.length+2,'בק אופיס – הפקות לפי מפיקה ומחלקה | 2026',C.dark,14);
+  ws.getRow(1).height=26;
+  ws.getRow(2).getCell(1).value='שם מפיק/ה';sc(ws.getRow(2).getCell(1),{bold:true,sz:11,color:'FFFFFF',bg:C.dark});
+  DEPTS2.forEach((d,i)=>{const c=ws.getRow(2).getCell(i+2);c.value=d;sc(c,{bold:true,sz:9,color:'FFFFFF',bg:C.blue,wrap:true});});
+  ws.getRow(2).getCell(DEPTS2.length+2).value='סה"כ';sc(ws.getRow(2).getCell(DEPTS2.length+2),{bold:true,sz:10,color:'FFFFFF',bg:C.dark});
+  ws.getRow(2).height=28;
+  const MEDALS2=['🥇','🥈','🥉'];
+  const rankBgs=['FFF9E6','F5F5F5','FDF0E8'];
+  const tots2={};DEPTS2.forEach(d=>tots2[d]=0);let grand=0;
+  sortedP.forEach(({n,d,tot},i)=>{
+    const rn=i+3,bg=i<3?rankBgs[i]:C.row;const medal=i<3?MEDALS2[i]+' ':'';
+    ws.getRow(rn).getCell(1).value=medal+n;sc(ws.getRow(rn).getCell(1),{bold:true,sz:i<3?11:10,bg,ha:'right'});
+    DEPTS2.forEach((dept,j)=>{const v=d[dept]||0;tots2[dept]+=v;const c=ws.getRow(rn).getCell(j+2);c.value=v||null;sc(c,{bg:v>0?C.pale:C.row,sz:10,fmt:v>0?'0':'@'});});
+    ws.getRow(rn).getCell(DEPTS2.length+2).value=tot;sc(ws.getRow(rn).getCell(DEPTS2.length+2),{bold:true,sz:i<3?12:10,bg:C.tot,color:'1A3A5C',fmt:'0'});
+    grand+=tot;ws.getRow(rn).height=18;
+  });
+  const tr2=ws.getRow(sortedP.length+3);tr2.getCell(1).value='סה"כ';sc(tr2.getCell(1),{bold:true,sz:12,bg:C.tot,color:'1A3A5C',ha:'center'});
+  DEPTS2.forEach((d,i)=>{tr2.getCell(i+2).value=tots2[d]||0;sc(tr2.getCell(i+2),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',fmt:'0'});});
+  tr2.getCell(DEPTS2.length+2).value=grand;sc(tr2.getCell(DEPTS2.length+2),{bold:true,sz:12,bg:C.tot,color:'1A3A5C',fmt:'0'});
+  tr2.height=22;
+  ws.getColumn(1).width=20;for(let i=2;i<=DEPTS2.length+2;i++)ws.getColumn(i).width=i===DEPTS2.length+2?11:9;
+
+  // 12. סיכום לפי סניפים – פורמט חדש
+  const BRANCHES_XL=['נהריה',"צ'ק-פוסט",'מוצקין','ק.אתא','נו"ש','כרמיאל','יקנעם','כלים','סוכנים'];
+  const BG26='FFF59D',BG25='F8D7DA',BGD='E0F7FA';
+  const TH26='F9A825',TH25='C0392B',THD='0097A7';
+
+  function compareXL(ws, startRow, depts, title){
+    if(!DPREV.length)return startRow;
+    const YPREV='E8D5F5', THPREV='7c3aed';
+    const NCOLS=10;
+    mergeTitle(ws,startRow,1,NCOLS,title,'7c3aed',12);ws.getRow(startRow).height=22;
+    const hr1=ws.getRow(startRow+1);
+    hr1.getCell(1).value='סניפים';sc(hr1.getCell(1),{bold:true,sz:10,color:'FFFFFF',bg:C.dark});
+    ws.mergeCells(startRow+1,2,startRow+1,4);hr1.getCell(2).value='נכון להיום (2026)';sc(hr1.getCell(2),{bold:true,sz:10,color:'FFFFFF',bg:TH26});
+    ws.mergeCells(startRow+1,5,startRow+1,7);hr1.getCell(5).value='דוח סופי אשתקד';sc(hr1.getCell(5),{bold:true,sz:10,color:'FFFFFF',bg:THPREV});
+    ws.mergeCells(startRow+1,8,startRow+1,10);hr1.getCell(8).value='הפרש';sc(hr1.getCell(8),{bold:true,sz:10,color:'FFFFFF',bg:THD});hr1.height=20;
+    const hr2=ws.getRow(startRow+2);
+    hr2.getCell(1).value='';sc(hr2.getCell(1),{bg:C.dark});
+    ['הפקה','הצעות','%סגירה'].forEach((h,i)=>{hr2.getCell(2+i).value=h;sc(hr2.getCell(2+i),{bold:true,sz:9,bg:BG26,wrap:true});});
+    ['הפקה','הצעות','%סגירה'].forEach((h,i)=>{hr2.getCell(5+i).value=h;sc(hr2.getCell(5+i),{bold:true,sz:9,bg:YPREV,wrap:true});});
+    ['הפקה','הצעות','%סגירה'].forEach((h,i)=>{hr2.getCell(8+i).value=h;sc(hr2.getCell(8+i),{bold:true,sz:9,bg:BGD,wrap:true});});
+    hr2.height=20;
+    function gs(ds,br){const rows=ds.filter(r=>{const ag=String(r['סוכן']||'');return gb(ag)===br&&depts.some(d=>ag.includes(d))&&!ag.includes('מאגר');});return{p:rows.filter(isProd).length,t:rows.length,pct:pct(rows.filter(isProd).length,rows.length)};}
+    function gt(ds,wm){const rows=ds.filter(r=>{const ag=String(r['סוכן']||'');return depts.some(d=>ag.includes(d))&&(wm?ag.includes('מאגר'):!ag.includes('מאגר'));});return{p:rows.filter(isProd).length,t:rows.length,pct:pct(rows.filter(isProd).length,rows.length)};}
+    function writeRow(ws,rowNum,label,s,p,isBold,labelBg){
+      const dp=s.p-p.p,dt=s.t-p.t,dpct=s.pct-p.pct;
+      const row=ws.getRow(rowNum);
+      row.getCell(1).value=label;sc(row.getCell(1),{bold:isBold,sz:10,bg:labelBg||C.row,ha:'right'});
+      [s.p,s.t].forEach((v,i)=>{row.getCell(2+i).value=v;sc(row.getCell(2+i),{bg:BG26,sz:10,fmt:'0'});});
+      row.getCell(4).value=s.pct;sc(row.getCell(4),{bg:BG26,sz:10,fmt:'0.0%'});
+      [p.p,p.t].forEach((v,i)=>{row.getCell(5+i).value=v;sc(row.getCell(5+i),{bg:YPREV,sz:10,fmt:'0'});});
+      row.getCell(7).value=p.pct;sc(row.getCell(7),{bg:YPREV,sz:10,fmt:'0.0%'});
+      const db=[dp>0?C.gnf:dp<0?C.rdf:C.lgray,dt>0?C.gnf:dt<0?C.rdf:C.lgray,dpct>0.001?C.gnf:dpct<-0.001?C.rdf:C.lgray];
+      const dc3=[dp>0?C.gnc:dp<0?C.rdc:'999999',dt>0?C.gnc:dt<0?C.rdc:'999999',dpct>0.001?C.gnc:dpct<-0.001?C.rdc:'999999'];
+      [dp,dt,dpct].forEach((v,i)=>{row.getCell(8+i).value=v;sc(row.getCell(8+i),{bold:true,sz:10,bg:db[i],color:dc3[i],fmt:i===2?'0.0%':'0'});});
+      row.height=18;
+    }
+    let r=startRow+3;
+    BRANCHES_XL.forEach(br=>{writeRow(ws,r,br,gs(D26,br),gs(DPREV,br),false);r++;});
+    const nl=gt(D26,false),nlp=gt(DPREV,false),il=gt(D26,true),ilp=gt(DPREV,true);
+    writeRow(ws,r,'ללא אינטרנטיות',nl,nlp,true,'FFFDE7');r++;
+    writeRow(ws,r,'הצעות אינטרנטיות',il,ilp,true,'FCE4EC');r++;
+    const tp=nl.p+il.p,tt=nl.t+il.t,tpp=nlp.p+ilp.p,ttp=nlp.t+ilp.t;
+    writeRow(ws,r,'סה"כ',{p:tp,t:tt,pct:pct(tp,tt)},{p:tpp,t:ttp,pct:pct(tpp,ttp)},true,C.tot);r++;
+    ws.getColumn(1).width=18;[2,3,4,5,6,7,8,9,10].forEach(i=>ws.getColumn(i).width=11);
+    return r+1;
+  }
+
+  function branchXL(ws, startRow, depts, title, withCoverage=false){
+    const NCOLS=withCoverage?12:10;
+    mergeTitle(ws,startRow,1,NCOLS,title,C.dark,13);
+    ws.getRow(startRow).height=24;
+
+    const hr1=ws.getRow(startRow+1);
+    hr1.getCell(1).value='סניפים';sc(hr1.getCell(1),{bold:true,sz:10,color:'FFFFFF',bg:C.dark});
+    ws.mergeCells(startRow+1,2,startRow+1,4);hr1.getCell(2).value='2026';sc(hr1.getCell(2),{bold:true,sz:11,color:'FFFFFF',bg:TH26});
+    ws.mergeCells(startRow+1,5,startRow+1,7);hr1.getCell(5).value='2025';sc(hr1.getCell(5),{bold:true,sz:11,color:'FFFFFF',bg:TH25});
+    ws.mergeCells(startRow+1,8,startRow+1,10);hr1.getCell(8).value='הפרש 2025–2026';sc(hr1.getCell(8),{bold:true,sz:11,color:'FFFFFF',bg:THD});
+    if(withCoverage){ws.mergeCells(startRow+1,11,startRow+1,12);hr1.getCell(11).value='יחס כיסוי (2026)';sc(hr1.getCell(11),{bold:true,sz:10,color:'FFFFFF',bg:'2E7D32'});}
+    hr1.height=20;
+
+    const hr2=ws.getRow(startRow+2);
+    hr2.getCell(1).value='';sc(hr2.getCell(1),{bg:C.dark});
+    ['הפקה','הצעות','%סגירה'].forEach((h,i)=>{hr2.getCell(2+i).value=h;sc(hr2.getCell(2+i),{bold:true,sz:9,bg:BG26,wrap:true});});
+    ['הפקה','הצעות','%סגירה'].forEach((h,i)=>{hr2.getCell(5+i).value=h;sc(hr2.getCell(5+i),{bold:true,sz:9,bg:BG25,wrap:true});});
+    ['הפקה','הצעות','% סגירה'].forEach((h,i)=>{hr2.getCell(8+i).value=h;sc(hr2.getCell(8+i),{bold:true,sz:9,bg:BGD,wrap:true});});
+    if(withCoverage){['% מקיף','% צד"ג'].forEach((h,i)=>{hr2.getCell(11+i).value=h;sc(hr2.getCell(11+i),{bold:true,sz:9,bg:'C8E6C9',wrap:true});});}
+    hr2.height=20;
+
+    function getMkf(rows){
+      const prod=rows.filter(isProd);
+      return{mkf:prod.filter(r=>(() => { const _c = Object.keys(r).find(_k => { const _v = String(r[_k]||''); return _v.includes('מקיף'); }); return _c ? String(r[_c]||'').includes('מקיף') : false; })()).length,
+             tsg:prod.filter(r=>isTsgRow(r)).length};
+    }
+    function getBrStats(br, yr){
+      const ds=yr===26?D26:D25;
+      const rows=ds.filter(r=>{const ag=String(r['סוכן']||'');return gb(ag)===br&&depts.some(d=>ag.includes(d))&&!ag.includes('מאגר');});
+      const p=rows.filter(isProd).length,t=rows.length;
+      return{p,t,pct:pct(p,t),...getMkf(rows)};
+    }
+    function getTotStats(withMagar, yr){
+      const ds=yr===26?D26:D25;
+      const rows=ds.filter(r=>{const ag=String(r['סוכן']||'');return depts.some(d=>ag.includes(d))&&(withMagar?ag.includes('מאגר'):!ag.includes('מאגר'));});
+      const p=rows.filter(isProd).length,t=rows.length;
+      return{p,t,pct:pct(p,t),...getMkf(rows)};
+    }
+    function writeRow(ws, rowNum, label, s26, s25, isBold, labelBg){
+      const dp=s26.p-s25.p, dt=s26.t-s25.t, dpct=s26.pct-s25.pct;
+      const row=ws.getRow(rowNum);
+      row.getCell(1).value=label;sc(row.getCell(1),{bold:isBold,sz:10,bg:labelBg||C.row,ha:'right'});
+      [s26.p,s26.t].forEach((v,i)=>{row.getCell(2+i).value=v;sc(row.getCell(2+i),{bg:BG26,sz:10,fmt:'0'});});
+      row.getCell(4).value=s26.pct;sc(row.getCell(4),{bg:BG26,sz:10,fmt:'0.0%'});
+      [s25.p,s25.t].forEach((v,i)=>{row.getCell(5+i).value=v;sc(row.getCell(5+i),{bg:BG25,sz:10,color:'555555',fmt:'0'});});
+      row.getCell(7).value=s25.pct;sc(row.getCell(7),{bg:BG25,sz:10,color:'555555',fmt:'0.0%'});
+      const diffBgs=[dp>0?C.gnf:dp<0?C.rdf:C.lgray,dt>0?C.gnf:dt<0?C.rdf:C.lgray,dpct>0.001?C.gnf:dpct<-0.001?C.rdf:C.lgray];
+      const diffColors=[dp>0?C.gnc:dp<0?C.rdc:'999999',dt>0?C.gnc:dt<0?C.rdc:'999999',dpct>0.001?C.gnc:dpct<-0.001?C.rdc:'999999'];
+      [dp,dt,dpct].forEach((v,i)=>{row.getCell(8+i).value=v;sc(row.getCell(8+i),{bold:true,sz:10,bg:diffBgs[i],color:diffColors[i],fmt:i===2?'0.0%':'0'});});
+      if(withCoverage){
+        const tot=(s26.mkf||0)+(s26.tsg||0);
+        row.getCell(11).value=tot>0?s26.mkf/tot:null;sc(row.getCell(11),{sz:10,bg:'C8E6C9',fmt:'0.0%'});
+        row.getCell(12).value=tot>0?s26.tsg/tot:null;sc(row.getCell(12),{sz:10,bg:'C8E6C9',fmt:'0.0%'});
+      }
+      row.height=18;
+    }
+
+    let r=startRow+3;
+    BRANCHES_XL.forEach(br=>{writeRow(ws,r,br,getBrStats(br,26),getBrStats(br,25),false);r++;});
+    writeRow(ws,r,'ללא אינטרנטיות',getTotStats(false,26),getTotStats(false,25),true,'FFFDE7');r++;
+    writeRow(ws,r,'הצעות אינטרנטיות',getTotStats(true,26),getTotStats(true,25),true,'FCE4EC');r++;
+    const nl26=getTotStats(false,26),nl25=getTotStats(false,25),il26=getTotStats(true,26),il25=getTotStats(true,25);
+    const tp26=nl26.p+il26.p,tt26=nl26.t+il26.t,tp25=nl25.p+il25.p,tt25=nl25.t+il25.t;
+    const tmkf=(nl26.mkf||0)+(il26.mkf||0),ttsg=(nl26.tsg||0)+(il26.tsg||0);
+    writeRow(ws,r,'סה"כ',{p:tp26,t:tt26,pct:pct(tp26,tt26),mkf:tmkf,tsg:ttsg},{p:tp25,t:tt25,pct:pct(tp25,tt25)},true,C.tot);r++;
+
+    ws.getColumn(1).width=18;[2,3,4,5,6,7,8,9,10,11,12].forEach(i=>ws.getColumn(i).width=11);
+    ws.views=[{state:'frozen',ySplit:startRow+2,rightToLeft:true,showGridLines:false}];
+    return r+1;
+  }
+
+  // ── גיליון רכב חדש לפי סניפים ────────────────────────────────────────
+  ws=newSheet('רכב חדש לפי סניפים');
+  const CAR_DEPTS_XL=['רכב חדש'];
+  const DIRA_DEPTS_XL=['דירה חידוש','דירה חדש'];
+  let carNextRow=branchXL(ws,1,CAR_DEPTS_XL,'רכב חדש לפי סניפים – השוואה לאותו תאריך אשתקד',true);
+  // השוואה לדוח סופי – רכב
+  if(DPREV.length){
+    carNextRow=compareXL(ws,carNextRow,CAR_DEPTS_XL,'השוואה לדוח סופי – רכב חדש');
+  }
+
+  // ── גיליון דירה לפי סניפים ────────────────────────────────────────────
+  ws=newSheet('דירה לפי סניפים');
+  let diraNextRow=branchXL(ws,1,DIRA_DEPTS_XL,'דירה לפי סניפים – השוואה לאותו תאריך אשתקד',false);
+  if(DPREV.length){
+    compareXL(ws,diraNextRow,DIRA_DEPTS_XL,'השוואה לדוח סופי – דירה');
+  }
+
+  // 13. פרמיה ממוצעת
+  const premCol_xl=getPremCol(D26);
+  const riderCol_xl=getRiderCol(D26);
+  if(premCol_xl||riderCol_xl){
+    ws=newSheet('פרמיה ממוצעת');
+    const PREM_GROUPS=[
+      {label:'סוכני רכב',depts:['רכב חידוש','רכב חדש','החלפות'],isCar:true},
+      {label:'סוכני דירה',depts:['דירה חידוש','דירה חדש'],isCar:false},
+    ];
+    let pr=1;
+    PREM_GROUPS.forEach(({label,depts})=>{
+      const rows26=[].concat(...depts.map(d=>filt26(d)));
+      const agents=[...new Set(rows26.filter(isProd).map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+      if(!agents.length)return;
+      const ncols=premCol_xl&&riderCol_xl?4:3;
+      mergeTitle(ws,pr,1,ncols,label,C.dark,12);ws.getRow(pr).height=22;pr++;
+      const hdr=ws.getRow(pr);
+      ['משווק','הפקות'].forEach((h,i)=>{hdr.getCell(i+1).value=h;sc(hdr.getCell(i+1),{bold:true,sz:10,color:'FFFFFF',bg:C.dark});});
+      if(premCol_xl){hdr.getCell(3).value='פרמיה ממוצעת';sc(hdr.getCell(3),{bold:true,sz:10,color:'FFFFFF',bg:'92400E'});}
+      if(riderCol_xl){hdr.getCell(4).value='ריידר ממוצע';sc(hdr.getCell(4),{bold:true,sz:10,color:'FFFFFF',bg:'5a2d82'});}
+      pr++;
+      let tPS=0,tPC=0,tRS=0,tRC=0,tHopak=0;
+      agents.forEach(n=>{
+        const prod=rows26.filter(r=>gn(r['סוכן'])===n&&isProd(r));
+        tHopak+=prod.length;
+        let avgP=null,avgR=null;
+        if(premCol_xl){const v=prod.map(r=>parseFloat(r[premCol_xl])||0).filter(x=>x>0);if(v.length){avgP=v.reduce((a,b)=>a+b,0)/v.length;tPS+=avgP;tPC++;}}
+        if(riderCol_xl){const v=prod.map(r=>parseFloat(r[riderCol_xl])||0).filter(x=>x>0);if(v.length){avgR=v.reduce((a,b)=>a+b,0)/v.length;tRS+=avgR;tRC++;}}
+        const row=ws.getRow(pr);
+        row.getCell(1).value=n;sc(row.getCell(1),{sz:10,bg:C.row,ha:'right'});
+        row.getCell(2).value=prod.length;sc(row.getCell(2),{bg:'EAF2FB',sz:10,fmt:'0'});
+        if(premCol_xl){row.getCell(3).value=avgP;sc(row.getCell(3),{bg:C.prem,sz:10,fmt:'#,##0'});}
+        if(riderCol_xl){row.getCell(4).value=avgR;sc(row.getCell(4),{bg:'F0E8FF',sz:10,fmt:'#,##0'});}
+        pr++;
+      });
+      const totRow=ws.getRow(pr);
+      totRow.getCell(1).value='ממוצע';sc(totRow.getCell(1),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',ha:'center'});
+      totRow.getCell(2).value=tHopak;sc(totRow.getCell(2),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',fmt:'0'});
+      if(premCol_xl){totRow.getCell(3).value=tPC?tPS/tPC:null;sc(totRow.getCell(3),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',fmt:'#,##0'});}
+      if(riderCol_xl){totRow.getCell(4).value=tRC?tRS/tRC:null;sc(totRow.getCell(4),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',fmt:'#,##0'});}
+      pr+=2;
+    });
+
+    // משכנתא + לידים – סכום פרמיה
+    const otherRows=[
+      ...D26.filter(r=>String(r['סוכן']||'').includes('משכנתא')),
+      ...D26.filter(r=>String(r['סוכן']||'').includes('מוקד לידים חיים')),
+    ];
+    if(premCol_xl&&otherRows.filter(isProd).length){
+      mergeTitle(ws,pr,1,5,'משכנתאות ומוקד לידים – פרמיה',C.dark,12);ws.getRow(pr).height=22;pr++;
+      ['משווק','הפקות','הופק ע"י','סה"כ פרמיה בהפקה','פרמיה שהופקה (הופק ע"י)'].forEach((h,i)=>{
+        const c=ws.getRow(pr).getCell(i+1);c.value=h;
+        sc(c,{bold:true,sz:9,color:'FFFFFF',bg:[C.dark,C.blue,C.blue,'92400E','C05A1F'][i],wrap:true});
+      });
+      ws.getRow(pr).height=28;pr++;
+      const agents2=[...new Set(otherRows.filter(isProd).map(r=>gn(r['סוכן'])))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'he'));
+      let gAll=0,gHop=0;
+      agents2.forEach(n=>{
+        const prod=otherRows.filter(r=>gn(r['סוכן'])===n&&isProd(r));
+        const hopak=prod.filter(isHopak26);
+        const sAll=prod.reduce((s,r)=>s+(parseFloat(r[premCol_xl])||0),0);
+        const sHop=hopak.reduce((s,r)=>s+(parseFloat(r[premCol_xl])||0),0);
+        gAll+=sAll;gHop+=sHop;
+        const row=ws.getRow(pr);
+        [n,prod.length,hopak.length,sAll,sHop].forEach((v,i)=>{
+          row.getCell(i+1).value=v;
+          sc(row.getCell(i+1),{sz:10,bg:i>=3?C.prem:C.row,ha:i===0?'right':'center',fmt:i>=3?'#,##0':'0'});
+        });
+        pr++;
+      });
+      const totR=ws.getRow(pr);
+      ['סה"כ','','',gAll,gHop].forEach((v,i)=>{
+        totR.getCell(i+1).value=v;sc(totR.getCell(i+1),{bold:true,sz:11,bg:C.tot,color:'1A3A5C',fmt:i>=3?'#,##0':'@'});
+      });
+      ws.getColumn(1).width=18;[2,3,4,5].forEach(i=>ws.getColumn(i).width=16);
+      ws.views=[{state:'frozen',ySplit:1,rightToLeft:true,showGridLines:false}];
+    }
+  }
+
+  // ── Download ──────────────────────────────────────────────────────────
+  const buf=await wb.xlsx.writeBuffer();
+  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  const now=new Date();
+  a.download=`דוח_סטטוס_${now.getFullYear()}_${String(now.getMonth()+1).padStart(2,'0')}.xlsx`;
+  a.click();URL.revokeObjectURL(a.href);
+  btn.textContent='⬇ הורד Excel מעוצב';btn.disabled=false;
+}
+</script>
+</body>
+</html>
